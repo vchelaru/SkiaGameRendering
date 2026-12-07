@@ -87,4 +87,46 @@ public sealed class StrideVulkanCompositeColorTests
         Assert.True(Math.Abs(actual.G - crimson.Green) <= tolerance, $"G: expected {crimson.Green}, got {actual.G}");
         Assert.True(Math.Abs(actual.B - crimson.Blue) <= tolerance, $"B: expected {crimson.Blue}, got {actual.B}");
     }
+
+    /// <summary>
+    /// The composite is a screen-space overlay: a depth buffer left bound from the 3D pass, cleared
+    /// to the nearest depth, must not reject the Skia quad.
+    /// </summary>
+    [Fact]
+    public void Composite_WithNearestDepthBound_IgnoresDepth()
+    {
+        const int size = 8;
+        var red = new SKColor(255, 0, 0, 255);
+
+        using var device = GraphicsDevice.New();
+        using var compositeTarget = Texture.New2D(
+            device, size, size, PixelFormat.R8G8B8A8_UNorm,
+            TextureFlags.RenderTarget | TextureFlags.ShaderResource);
+        using var depthBuffer = Texture.New2D(
+            device, size, size, PixelFormat.D24_UNorm_S8_UInt, TextureFlags.DepthStencil);
+
+        var canvas = new SkiaRenderTarget2D(device, size, size);
+
+        canvas.Begin();
+        canvas.Canvas.Clear(red);
+
+        using var commandList = CommandList.New(device);
+        commandList.SetRenderTargetAndViewport(depthBuffer, compositeTarget);
+        commandList.Clear(compositeTarget, new Color4(0f, 0f, 0f, 0f));
+        commandList.Clear(depthBuffer, DepthStencilClearOptions.DepthBuffer, 0f, 0);
+
+        canvas.End(new GraphicsContext(device, commandList: commandList));
+
+        device.ExecuteCommandList(commandList.Close());
+
+        using var readbackCommandList = CommandList.New(device);
+        var pixels = compositeTarget.GetData<Color>(readbackCommandList);
+        device.ExecuteCommandList(readbackCommandList.Close());
+
+        canvas.Dispose();
+        SkiaRenderer.Dispose();
+
+        var actual = pixels[0];
+        Assert.True(actual.R == 255 && actual.G == 0 && actual.B == 0, $"expected red, got {actual}");
+    }
 }

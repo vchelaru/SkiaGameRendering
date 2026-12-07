@@ -63,14 +63,34 @@ public sealed class StrideD3D12CompositeColorTests : IDisposable
         AssertColor(SKColors.Blue, ReadFirstPixel(canvas.Texture), tolerance: 0);
     }
 
+    /// <summary>
+    /// The composite is a screen-space overlay: a depth buffer left bound from the 3D pass, cleared
+    /// to the nearest depth, must not reject the Skia quad.
+    /// </summary>
+    [Fact]
+    public void Composite_WithNearestDepthBound_IgnoresDepth()
+    {
+        _device = WarpStrideDevice.Create(ColorSpace.Gamma);
+
+        using var compositeTarget = NewTarget(PixelFormat.R8G8B8A8_UNorm);
+        using var depthBuffer = Texture.New2D(_device, Size, Size, PixelFormat.D24_UNorm_S8_UInt, TextureFlags.DepthStencil);
+        using var canvas = new SkiaRenderTarget2D(_device, Size, Size);
+
+        DrawAndComposite(canvas, compositeTarget, SKColors.Red, depthBuffer);
+
+        AssertColor(SKColors.Red, ReadFirstPixel(compositeTarget), tolerance: 0);
+    }
+
     Texture NewTarget(PixelFormat format) =>
         Texture.New2D(_device!, Size, Size, format, TextureFlags.RenderTarget | TextureFlags.ShaderResource);
 
     /// <summary>The shape <c>SkiaSceneRenderer.DrawCore</c> drives each frame, with the compositor's command list built by hand.</summary>
-    void DrawAndComposite(SkiaRenderTarget2D canvas, Texture compositeTarget, SKColor color)
+    void DrawAndComposite(SkiaRenderTarget2D canvas, Texture compositeTarget, SKColor color, Texture? depthBuffer = null)
     {
         using var commandList = CommandList.New(_device!);
-        commandList.SetRenderTargetAndViewport(null, compositeTarget);
+        commandList.SetRenderTargetAndViewport(depthBuffer, compositeTarget);
+        if (depthBuffer != null)
+            commandList.Clear(depthBuffer, DepthStencilClearOptions.DepthBuffer, 0f, 0);
         commandList.Clear(compositeTarget, new Color4(0f, 0f, 0f, 0f));
 
         canvas.Begin();

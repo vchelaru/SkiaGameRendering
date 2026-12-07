@@ -146,7 +146,7 @@ namespace SkiaGameRendering
                 _target!.PrepareForSampling(graphicsContext.CommandList);
                 graphicsContext.CommandList.ResourceBarrierTransition(_target.SampleTexture, BarrierLayout.ShaderResource);
                 _spriteBatch ??= new SpriteBatch(_graphicsDevice);
-                _spriteBatch.Begin(graphicsContext);
+                _spriteBatch.Begin(graphicsContext, depthStencilState: DepthStencilStates.None);
                 _spriteBatch.Draw(_target!.SampleTexture, Vector2.Zero);
                 _spriteBatch.End();
             }

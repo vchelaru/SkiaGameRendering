@@ -130,7 +130,7 @@ namespace SkiaGameRendering
                 // layout; its callers do (Stride.Rendering's ImageEffect, RenderTextureSceneRenderer).
                 graphicsContext.CommandList.ResourceBarrierTransition(Texture, BarrierLayout.ShaderResource);
                 _spriteBatch ??= new SpriteBatch(_graphicsDevice);
-                _spriteBatch.Begin(graphicsContext);
+                _spriteBatch.Begin(graphicsContext, depthStencilState: DepthStencilStates.None);
                 _spriteBatch.Draw(_target!.SampleTexture, Vector2.Zero);
                 _spriteBatch.End();
             }
