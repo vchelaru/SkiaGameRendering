@@ -98,4 +98,51 @@ public sealed class StrideCompositeColorTests
             Environment.SetEnvironmentVariable("STRIDE_GRAPHICS_SOFTWARE_RENDERING", null);
         }
     }
+
+    /// <summary>
+    /// The composite is a screen-space overlay: a depth buffer left bound from the 3D pass, cleared
+    /// to the nearest depth, must not reject the Skia quad.
+    /// </summary>
+    [Fact]
+    public void Composite_WithNearestDepthBound_IgnoresDepth()
+    {
+        const int size = 8;
+        var red = new SKColor(255, 0, 0, 255);
+
+        Environment.SetEnvironmentVariable("STRIDE_GRAPHICS_SOFTWARE_RENDERING", "1");
+        try
+        {
+            using var device = GraphicsDevice.New();
+            using var compositeTarget = Texture.New2D(
+                device, size, size, PixelFormat.R8G8B8A8_UNorm,
+                TextureFlags.RenderTarget | TextureFlags.ShaderResource);
+            using var depthBuffer = Texture.New2D(
+                device, size, size, PixelFormat.D24_UNorm_S8_UInt, TextureFlags.DepthStencil);
+
+            var canvas = new SkiaRenderTarget2D(device, size, size);
+
+            // Bound before canvas.Begin() for the same reason as the test above.
+            var graphicsContext = new GraphicsContext(device);
+            var commandList = graphicsContext.CommandList;
+            commandList.SetRenderTargetAndViewport(depthBuffer, compositeTarget);
+            commandList.Clear(compositeTarget, new Color4(0f, 0f, 0f, 0f));
+            commandList.Clear(depthBuffer, DepthStencilClearOptions.DepthBuffer, 0f, 0);
+
+            canvas.Begin();
+            canvas.Canvas.Clear(red);
+            canvas.End(graphicsContext);
+
+            var pixels = compositeTarget.GetData<Color>(commandList);
+
+            canvas.Dispose();
+            SkiaRenderer.Dispose();
+
+            var actual = pixels[0];
+            Assert.True(actual.R == 255 && actual.G == 0 && actual.B == 0, $"expected red, got {actual}");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("STRIDE_GRAPHICS_SOFTWARE_RENDERING", null);
+        }
+    }
 }
