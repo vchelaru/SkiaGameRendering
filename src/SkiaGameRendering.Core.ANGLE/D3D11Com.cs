@@ -168,6 +168,22 @@ namespace SkiaGameRendering.Core.ANGLE
         }
 
         /// <summary>
+        /// IDXGISwapChain::GetBuffer(0) as an ID3D11Texture2D, vtable slot 9: IUnknown (0-2) + IDXGIObject's
+        /// SetPrivateData, SetPrivateDataInterface, GetPrivateData, GetParent (3-6) + IDXGIDeviceSubObject's
+        /// GetDevice (7) + Present (8) + GetBuffer. AddRefs the texture.
+        /// </summary>
+        internal static IntPtr GetSwapChainBuffer(IntPtr swapChain)
+        {
+            var fn = (delegate* unmanaged[Stdcall]<IntPtr, uint, Guid*, void**, int>)(*(void***)swapChain)[9];
+            void* texture;
+            var iid = IID_ID3D11Texture2D;
+            int hr = fn(swapChain, 0, &iid, &texture);
+            if (hr < 0)
+                throw new InvalidOperationException($"IDXGISwapChain::GetBuffer failed. HRESULT: 0x{hr:X8}");
+            return (IntPtr)texture;
+        }
+
+        /// <summary>
         /// ID3D11View::GetResource, vtable slot 7: IUnknown (0-2) + ID3D11DeviceChild (3-6) + GetResource.
         /// AddRefs the resource.
         /// </summary>

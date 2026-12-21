@@ -1073,7 +1073,7 @@ jobs:
         # See sdl3-ogl-linux. Windows runs Tests.Sdl3.Renderer through Tests.proj.
         run: |
           xvfb-run --auto-servernum -e /dev/stderr -s "-screen 0 1280x1024x24 -noreset" -- dotnet samples/Sample.Sdl3.Renderer/bin/Release/net8.0/Sample.Sdl3.Renderer.dll --smoke-test --driver opengl
-          xvfb-run --auto-servernum -e /dev/stderr -s "-screen 0 1280x1024x24 -noreset" -- dotnet test tests/Tests.Sdl3.Renderer/Tests.Sdl3.Renderer.csproj -c Release --no-build --filter "FullyQualifiedName~SdlRendererTests" --logger "console;verbosity=detailed"
+          xvfb-run --auto-servernum -e /dev/stderr -s "-screen 0 1280x1024x24 -noreset" -- dotnet test tests/Tests.Sdl3.Renderer/Tests.Sdl3.Renderer.csproj -c Release --no-build --filter "FullyQualifiedName~SdlRendererTests|FullyQualifiedName~SdlDirectCanvasTests" --logger "console;verbosity=detailed"
         env:
           LIBGL_ALWAYS_SOFTWARE: 1
           GALLIUM_DRIVER: llvmpipe

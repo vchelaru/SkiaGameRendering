@@ -12,11 +12,14 @@ namespace SkiaGameRendering
     {
         const string DeviceProperty = "SDL.renderer.d3d11.device"; // SDL_PROP_RENDERER_D3D11_DEVICE_POINTER
         const string TextureProperty = "SDL.texture.d3d11.texture"; // SDL_PROP_TEXTURE_D3D11_TEXTURE_POINTER
+        const string SwapChainProperty = "SDL.renderer.d3d11.swap_chain"; // SDL_PROP_RENDERER_D3D11_SWAPCHAIN_POINTER
 
         readonly AngleSkiaSurfaceFactory _factory = new();
+        readonly IntPtr _renderer;
 
         public SdlD3D11Backend(IntPtr renderer)
         {
+            _renderer = renderer;
             var device = Sdl3Properties.GetPointer(Sdl3RendererNative.GetRendererProperties(renderer), DeviceProperty);
             if (device == IntPtr.Zero)
                 throw new InvalidOperationException($"SDL's direct3d11 renderer has no {DeviceProperty} property.");
@@ -48,7 +51,41 @@ namespace SkiaGameRendering
             return new Target(_factory, texture, width, height);
         }
 
+        public ISdlSkiaDirect CreateDirect() => new Direct(this);
+
         public void Dispose() => _factory.Dispose();
+
+        /// <summary>
+        /// Draws into the swap chain's back buffer, read from SDL each pass: SDL binds its render target only while it
+        /// draws, and recreates the swap chain when it resets the device.
+        /// </summary>
+        sealed class Direct : ISdlSkiaDirect
+        {
+            readonly SdlD3D11Backend _backend;
+            AngleDirectPass? _pass;
+
+            public Direct(SdlD3D11Backend backend) => _backend = backend;
+
+            public SKCanvas Begin()
+            {
+                var swapChain = Sdl3Properties.GetPointer(
+                    Sdl3RendererNative.GetRendererProperties(_backend._renderer), SwapChainProperty);
+                if (swapChain == IntPtr.Zero)
+                    throw new InvalidOperationException($"SDL's direct3d11 renderer has no {SwapChainProperty} property.");
+                var canvas = _backend._factory.BeginDirectDraw(D3D11Com.GetSwapChainBuffer(swapChain), out var pass);
+                _pass = pass;
+                return canvas;
+            }
+
+            public void End()
+            {
+                var pass = _pass!;
+                _pass = null;
+                _backend._factory.EndDirectDraw(pass);
+            }
+
+            public void Dispose() { }
+        }
 
         sealed class Target : ISdlSkiaTarget
         {

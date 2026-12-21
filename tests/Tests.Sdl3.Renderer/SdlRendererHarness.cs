@@ -33,7 +33,10 @@ sealed class SdlRendererHarness : IDisposable
 
     public IntPtr Renderer { get; }
 
-    /// <summary>RGBA bytes of the frame texture, row 0 at the top.</summary>
+    /// <summary>Points the renderer at the hidden window's back buffer instead of the frame texture.</summary>
+    public void TargetWindow() => SDL.SetRenderTarget(Renderer, IntPtr.Zero);
+
+    /// <summary>RGBA bytes of the renderer's current target (the frame texture unless <see cref="TargetWindow"/>), row 0 at the top.</summary>
     public byte[] Read() => SdlRendererReadback.Read(Renderer);
 
     public void Dispose()
