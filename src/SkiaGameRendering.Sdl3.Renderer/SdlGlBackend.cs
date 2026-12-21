@@ -17,6 +17,7 @@ namespace SkiaGameRendering
         const string TargetProperty = "SDL.texture.opengl.target"; // SDL_PROP_TEXTURE_OPENGL_TEXTURE_TARGET_NUMBER
         const int GL_TEXTURE_2D = 0x0DE1;
 
+        readonly IntPtr _renderer;
         readonly IntPtr _window;
         readonly IntPtr _glContext;
         readonly GlFunctions _gl;
@@ -32,6 +33,7 @@ namespace SkiaGameRendering
                 throw new InvalidOperationException($"SDL_CreateTexture failed: {Sdl3Native.GetError()}");
             _glContext = Sdl3GlNative.GetCurrentContext();
             Sdl3RendererNative.DestroyTexture(probe);
+            _renderer = renderer;
             _window = Sdl3RendererNative.GetRenderWindow(renderer);
             if (_glContext == IntPtr.Zero)
                 throw new InvalidOperationException("SDL's opengl renderer left no GL context current.");
@@ -64,6 +66,8 @@ namespace SkiaGameRendering
             MakeCurrent();
             return new Target(this, texture, width, height);
         }
+
+        public ISdlSkiaDirect CreateDirect() => new Direct(this);
 
         public void Dispose()
         {
@@ -150,6 +154,86 @@ namespace SkiaGameRendering
                     _framebuffer = null;
                     Rebind(sdlFramebuffer);
                 }
+            }
+        }
+
+        /// <summary>Draws into the window's default framebuffer on SDL's context; the surface is kept until the size changes.</summary>
+        sealed class Direct : ISdlSkiaDirect
+        {
+            readonly SdlGlBackend _backend;
+            readonly GlFramebufferState _sdlFramebufferState = new();
+            SKSurface? _surface;
+            GRBackendRenderTarget? _renderTarget;
+            int _width;
+            int _height;
+            int _sdlFramebuffer;
+            int _saveCount;
+
+            public Direct(SdlGlBackend backend) => _backend = backend;
+
+            public SKCanvas Begin()
+            {
+                if (!Sdl3RendererNative.GetRenderOutputSize(_backend._renderer, out var width, out var height))
+                    throw new InvalidOperationException($"SDL_GetRenderOutputSize failed: {Sdl3Native.GetError()}");
+                _backend.MakeCurrent();
+                var gl = _backend._gl;
+                _sdlFramebuffer = GlSkiaSurfaceFactory.QueryDrawTarget(gl).FramebufferId;
+                // SDL changed GL state since Skia's last pass.
+                _backend.GrContext.ResetContext();
+                try
+                {
+                    if (_surface == null || _width != width || _height != height)
+                    {
+                        DisposeSurface();
+                        (_surface, _renderTarget) = GlSkiaSurfaceFactory.CreateDefaultFramebufferSurface(
+                            _backend.GrContext, gl, width, height, SKColorType.Rgba8888);
+                        _width = width;
+                        _height = height;
+                    }
+                    _saveCount = _surface.Canvas.Save();
+                    return _surface.Canvas;
+                }
+                catch
+                {
+                    Restore();
+                    throw;
+                }
+            }
+
+            public void End()
+            {
+                try
+                {
+                    _surface!.Canvas.RestoreToCount(_saveCount);
+                    _surface.Flush();
+                }
+                finally
+                {
+                    Restore();
+                }
+            }
+
+            void Restore()
+            {
+                _sdlFramebufferState.FramebufferId = _sdlFramebuffer;
+                GlSkiaSurfaceFactory.BindForDrawing(_backend._gl, _sdlFramebufferState);
+                _backend._rendererState.Restore();
+            }
+
+            void DisposeSurface()
+            {
+                _surface?.Dispose();
+                _renderTarget?.Dispose();
+                _surface = null;
+                _renderTarget = null;
+            }
+
+            public void Dispose()
+            {
+                if (_surface == null)
+                    return;
+                _backend.MakeCurrent();
+                DisposeSurface();
             }
         }
 

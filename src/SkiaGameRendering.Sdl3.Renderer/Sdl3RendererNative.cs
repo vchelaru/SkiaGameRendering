@@ -33,6 +33,15 @@ namespace SkiaGameRendering.Sdl3
         [return: MarshalAs(UnmanagedType.U1)]
         internal static partial bool SetTextureBlendMode(IntPtr texture, uint blendMode);
 
+        /// <summary>The renderer's target texture, or <see cref="IntPtr.Zero"/> while it draws to the window.</summary>
+        [LibraryImport(Sdl3Native.Library, EntryPoint = "SDL_GetRenderTarget")]
+        internal static partial IntPtr GetRenderTarget(IntPtr renderer);
+
+        /// <summary>The window's back buffer size in pixels, whatever target is set.</summary>
+        [LibraryImport(Sdl3Native.Library, EntryPoint = "SDL_GetRenderOutputSize")]
+        [return: MarshalAs(UnmanagedType.U1)]
+        internal static partial bool GetRenderOutputSize(IntPtr renderer, out int width, out int height);
+
         /// <summary>
         /// Runs SDL's queued render commands and marks its cached GPU state stale, so its next command sets everything
         /// again. SDL documents it for exactly this: mixing SDL_Renderer with direct graphics-API calls.

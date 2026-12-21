@@ -413,7 +413,37 @@ namespace SkiaGameRendering.Core.ANGLE
         public SKCanvas BeginDirectDraw(int expectedWidth, int expectedHeight, out AngleDirectPass pass)
         {
             var texture = GetBoundTexture(expectedWidth, expectedHeight, out var desc, out var colorType);
+            return BeginDirectDraw(texture, desc, colorType, out pass);
+        }
 
+        /// <summary>
+        /// Starts a pass like <see cref="BeginDirectDraw(int, int, out AngleDirectPass)"/>, into
+        /// <paramref name="texture"/> instead of the bound render target: for an engine that binds its target
+        /// only while it draws (SDL_Renderer). Takes over one reference to <paramref name="texture"/>.
+        /// </summary>
+        internal SKCanvas BeginDirectDraw(IntPtr texture, out AngleDirectPass pass)
+        {
+            Texture2DDesc desc;
+            SKColorType colorType;
+            try
+            {
+                desc = D3D11Com.GetTexture2DDesc(texture);
+                if (desc.MipLevels != 1 || desc.ArraySize != 1)
+                    throw new NotSupportedException(
+                        "SkiaDirectCanvas cannot draw into a render target with mipmaps or array slices " +
+                        $"({desc.MipLevels} mips, {desc.ArraySize} slices).");
+                colorType = ToColorType(desc.Format, desc.Format);
+            }
+            catch
+            {
+                D3D11Com.Release(texture);
+                throw;
+            }
+            return BeginDirectDraw(texture, desc, colorType, out pass);
+        }
+
+        SKCanvas BeginDirectDraw(IntPtr texture, Texture2DDesc desc, SKColorType colorType, out AngleDirectPass pass)
+        {
             AngleTextureState? state = null;
             SKSurface? surface = null;
             GRBackendRenderTarget? renderTarget = null;

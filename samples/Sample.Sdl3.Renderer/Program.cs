@@ -1,9 +1,12 @@
 // SDL3 (the SDL3-CS binding) + SkiaGameRendering.Sdl3.Renderer: Skia draws into an SDL_Texture, which SDL_Renderer then
 // draws with SDL_RenderTexture. --driver <name> picks SDL's renderer backend (direct3d11, opengl); SDL's default otherwise.
 // With no flags it opens a window that redraws the shared Scene every frame.
-// --screenshot <path> composites the Scene into an 800x800 SDL target texture and saves it to a PNG.
-// --smoke-test checks composited pixels read back with SDL_RenderReadPixels (exit 0 = pass). The readback is test-only
-// verification; the library has no CPU readback path.
+// --direct draws the Scene with SkiaDirectCanvas straight into the window, with no texture and no SDL_RenderTexture.
+// --screenshot <path> composites the Scene into an 800x800 SDL target texture (with --direct: draws it straight into the
+// hidden window) and saves it to a PNG.
+// --smoke-test checks composited pixels read back with SDL_RenderReadPixels, then the Scene drawn through
+// SkiaDirectCanvas into the window against the composited one (exit 0 = pass). The readback is test-only verification;
+// the library has no CPU readback path.
 using System.Runtime.InteropServices;
 using SampleShared;
 using SDL3;
@@ -15,6 +18,7 @@ var driver = driverAt >= 0 && driverAt + 1 < args.Length ? args[driverAt + 1] : 
 var shotAt = Array.IndexOf(args, "--screenshot");
 var shotPath = shotAt >= 0 && shotAt + 1 < args.Length ? args[shotAt + 1] : null;
 var smokeTest = args.Contains("--smoke-test");
+var useDirect = args.Contains("--direct");
 var interactive = !smokeTest && shotPath == null;
 
 using var window = new Sdl3SampleWindow("Sample.Sdl3.Renderer", 0, interactive);
@@ -38,6 +42,24 @@ finally
 
 int RunInteractive(SkiaSdlRendererContext context)
 {
+    if (useDirect)
+    {
+        using var direct = new SkiaDirectCanvas(context);
+        SDL.SetRenderVSync(renderer, 1);
+        while (!window.ShouldClose())
+        {
+            window.PollEvents();
+            var (width, height) = window.FramebufferSize();
+            direct.Begin();
+            direct.Canvas.Clear(Scene.Background);
+            direct.Canvas.Scale(width / (float)Scene.Width, height / (float)Scene.Height);
+            Scene.Draw(direct.Canvas);
+            direct.End();
+            SDL.RenderPresent(renderer);
+        }
+        return 0;
+    }
+
     using var scene = new SkiaRenderTarget2D(context, Scene.Width, Scene.Height);
     SDL.SetRenderVSync(renderer, 1);
     while (!window.ShouldClose())
@@ -70,7 +92,7 @@ int RunHeadless(SkiaSdlRendererContext context)
         SDL.SetRenderTarget(renderer, frame);
         if (shotPath != null)
         {
-            var rgba = CompositeScene(context);
+            var rgba = useDirect ? DrawSceneDirect(context) : CompositeScene(context);
             using var bitmap = new SKBitmap(new SKImageInfo(Scene.Width, Scene.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
             Marshal.Copy(rgba, 0, bitmap.GetPixels(), rgba.Length);
             using var png = SKImage.FromBitmap(bitmap).Encode(SKEncodedImageFormat.Png, 100);
@@ -98,6 +120,27 @@ byte[] CompositeScene(SkiaSdlRendererContext context)
     SDL.RenderClear(renderer);
     SDL.RenderTexture(renderer, scene.Texture, IntPtr.Zero, IntPtr.Zero);
     return SdlRendererReadback.Read(renderer);
+}
+
+// Draws the Scene with SkiaDirectCanvas into the hidden window's back buffer, which is the Scene's size, and reads it back.
+// Leaves the renderer's target as it found it.
+byte[] DrawSceneDirect(SkiaSdlRendererContext context)
+{
+    var frame = SDL.GetRenderTarget(renderer);
+    SDL.SetRenderTarget(renderer, IntPtr.Zero);
+    try
+    {
+        using var direct = new SkiaDirectCanvas(context);
+        direct.Begin();
+        direct.Canvas.Clear(Scene.Background);
+        Scene.Draw(direct.Canvas);
+        direct.End();
+        return SdlRendererReadback.Read(renderer);
+    }
+    finally
+    {
+        SDL.SetRenderTarget(renderer, frame);
+    }
 }
 
 int SmokeTest(SkiaSdlRendererContext context)
@@ -149,6 +192,17 @@ int SmokeTest(SkiaSdlRendererContext context)
     var scene = CompositeScene(context);
     Check("antialiased clip, inside", scene, Scene.ClipCenter, Scene.ClipCenter, (Scene.ClipColor.Red, Scene.ClipColor.Green, Scene.ClipColor.Blue), 60);
     Check("antialiased clip, outside", scene, Scene.ClippedOutX, Scene.ClippedOutY, (Scene.Background.Red, Scene.Background.Green, Scene.Background.Blue), 0);
+
+    var direct = DrawSceneDirect(context);
+    var differing = 0;
+    for (var i = 0; i < scene.Length; i += 4)
+        if (Math.Abs(scene[i] - direct[i]) > 2 || Math.Abs(scene[i + 1] - direct[i + 1]) > 2 || Math.Abs(scene[i + 2] - direct[i + 2]) > 2)
+            differing++;
+    var fraction = differing / (double)(scene.Length / 4);
+    var directPass = fraction < 0.005;
+    Console.WriteLine($"direct canvas vs texture: {differing} pixels differ ({fraction:P3}) -> {(directPass ? "PASS" : "FAIL")}");
+    if (!directPass)
+        failures++;
 
     Console.WriteLine(failures == 0 ? "PASS" : $"FAIL ({failures})");
     return failures == 0 ? 0 : 1;

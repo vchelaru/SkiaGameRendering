@@ -88,7 +88,25 @@ SDL.DestroyRenderer(renderer);
 
 - The texture holds premultiplied alpha, and its blend mode is set to `SDL_BLENDMODE_BLEND_PREMULTIPLIED`.
 - `Begin()` runs SDL's queued draws first (`SDL_FlushRenderer`), so Skia's pass lands in order with yours.
-- There is no `SkiaDirectCanvas` (drawing straight into the window) for SDL_Renderer yet.
 - A `direct3d11` renderer created with `SDL_COLORSPACE_SRGB_LINEAR` output is not supported.
 
-`samples/Sample.Sdl3.Renderer` draws the shared scene; `--driver opengl` picks the renderer.
+To skip the texture and the `SDL_RenderTexture` pass, draw straight into the window with `SkiaDirectCanvas`:
+
+```cs
+var direct = new SkiaDirectCanvas(skia);
+
+// every frame
+SDL.RenderClear(renderer);
+direct.Begin(); // runs SDL's queued draws first; does not clear
+direct.Canvas.DrawCircle(400, 300, 100, paint);
+direct.End();
+SDL.RenderPresent(renderer);
+```
+
+- Canvas coordinates are window pixels from the top left. SDL's viewport, clip, scale and logical presentation don't
+  apply to it.
+- It draws only into the window: `Begin()` throws while an SDL target texture is set (`SDL_SetRenderTarget`).
+- Dispose it before the context.
+
+`samples/Sample.Sdl3.Renderer` draws the shared scene; `--driver opengl` picks the renderer and `--direct` draws through
+`SkiaDirectCanvas`.
