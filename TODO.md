@@ -61,7 +61,7 @@ breaks the spec (the image can't be created for export) and works on MoltenVK; s
 
 BRUTAL's row is checked against its source and issues: it ships only Vulkan and OpenGL bindings, so every other column is ❌. Its OpenGL runs on Windows, Linux and macOS (4.1 core; macOS verified on a real Mac only, since GitHub's macOS runners have no hardware OpenGL). It has no Metal API (the Vulkan package only has generated `VK_EXT_metal_objects` structs, which the macOS path uses). Its maintainers also say unreleased WebAssembly (WebGPU), Xbox and Android work exists (ahwootech/BRUTAL issue 7). Revisit when web ships.
 
-SDL3 OpenGL is an app that owns an SDL_GL context (`SkiaGameRendering.Sdl3.OGL`, PR #443); macOS is untested. SDL3 SDL_Renderer covers its `opengl` and `direct3d11` renderers (`SkiaGameRendering.Sdl3.Renderer`). Its `direct3d12` and `vulkan` renderers expose device and texture handles and are next; its `metal` renderer exposes no texture handle, and `opengles2` (Android, the browser) is not wired up. Its direct canvas draws only into the window, not into an SDL target texture.
+SDL3 OpenGL is an app that owns an SDL_GL context (`SkiaGameRendering.Sdl3.OGL`); macOS is untested. SDL3 SDL_Renderer covers its `opengl` and `direct3d11` renderers (`SkiaGameRendering.Sdl3.Renderer`). Its `direct3d12` and `vulkan` renderers expose device and texture handles and can be added on request; its `metal` renderer exposes no texture handle, and `opengles2` (Android, the browser) is not wired up. Its direct canvas draws only into the window, not into an SDL target texture.
 
 Unity WebGL is ⛔ because Unity's Emscripten must match the one SkiaSharp's wasm build uses (3.1.56) and nothing has been shown to work.
 
