@@ -1,10 +1,9 @@
-<<<<<<< HEAD
 # SDL3 quickstart
 
 For an SDL3 app that renders through an OpenGL 3.3+ context from `SDL_GL_CreateContext`. Skia draws into a
 `GL_TEXTURE_2D` (`SkiaRenderTarget2D`) or straight into the bound framebuffer (`SkiaDirectCanvas`). The package calls the
 native SDL3 library directly, so it works with any C# binding: [SDL3-CS](https://www.nuget.org/packages/SDL3-CS) (used by
-the sample), FNA's SDL3-CS, or another. SDL_GPU and SDL_Renderer are not supported yet.
+the sample), FNA's SDL3-CS, or another. SDL_GPU is not supported yet; for SDL_Renderer see [below](#sdl_renderer).
 
 Verified on Windows and Linux (X11). macOS is untested.
 
@@ -45,8 +44,6 @@ package, and its contracts (state, texture format, multisampling, direct canvas)
 
 `samples/Sample.Sdl3.OGL` is a complete example; `--smoke-test` checks the pixels and exits 0 if they are right, and
 `--direct` draws through `SkiaDirectCanvas`. `Tests.Sdl3.OGL` runs the shared scene against a golden image in CI.
-=======
-# SDL3 quick start
 
 ## SDL_Renderer
 
@@ -95,4 +92,3 @@ SDL.DestroyRenderer(renderer);
 - A `direct3d11` renderer created with `SDL_COLORSPACE_SRGB_LINEAR` output is not supported.
 
 `samples/Sample.Sdl3.Renderer` draws the shared scene; `--driver opengl` picks the renderer.
->>>>>>> d45e7a6 (Add an SDL3 SDL_Renderer backend (SDL3-CS) (#442))
