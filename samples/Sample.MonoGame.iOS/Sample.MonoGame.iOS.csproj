@@ -27,4 +27,5 @@
     <Compile Include="..\Shared\MobileDirectCanvasCheck.cs" Link="MobileDirectCanvasCheck.cs" />
   </ItemGroup>
   <Import Project="..\Shared\Scene.props" />
+  <Import Project="..\Shared\iOSSimulatorSigning.targets" />
 </Project>
