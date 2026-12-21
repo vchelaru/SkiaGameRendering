@@ -24,7 +24,9 @@ variants.
 **SDL3 backends are a thin `SkiaGameRendering.Sdl3.<API>` adapter over linked shared source.** `src/Shared/Sdl3/`
 holds the graphics-API-neutral SDL3 calls (P/Invoke into the native SDL3 library, so no C# binding is referenced), and
 the API-specific code lives where other hosts reuse it too (`src/Shared/GlApp/`, also linked into Brutal.OGL). Samples
-split the same way under `samples/Shared/Sdl3/` and `samples/Shared/GlApp/`.
+split the same way under `samples/Shared/Sdl3/` and `samples/Shared/GlApp/`. SDL_Renderer support covers each platform's default renderer (direct3d11 on Windows, opengl on
+Linux); other renderers throw a clear error and get added only when a user asks. macOS (metal) needs SDL to expose the
+texture handle.
 
 **Every runtime draws the one shared scene, `samples/Shared/Scene.cs`, linked and never copied.** If Skia should show something it lacks (transparency, blend modes, lines, text), add it there, and every runtime's smoke test and golden must cover what the scene shows. The scene is a fixed
 800x800 canvas (`Scene.Width`/`Scene.Height`) on a fixed cornflower-blue clear (`Scene.Background`): no sample picks its own canvas size or background, only its window.
