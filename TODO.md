@@ -24,6 +24,7 @@ This document tracks which framework/platform/backend combinations have been pro
 | Stride          | 4.4.1   | D3D12 | Desktop (Windows) | samples/Sample.Stride.D3D12/ | Working | See `docs/stride/d3d12-quickstart.md`. WARP also works. |
 | Stride          | 4.4.1   | Vulkan | Desktop | samples/Sample.Stride.VK/ | Working | See `docs/stride/vulkan-quickstart.md`. Needs a Vulkan 1.3 driver. Linux GPU paths are not verified. |
 | raylib          | 8.1.0 (Raylib-cs) | WebGL2 | Web | samples/Sample.Raylib.WebGL/ | Working | See `docs/raylib/webgl-quickstart.md`. Needs .NET 10 and `wasm-tools`. raylib and SkiaSharp share one Emscripten WebGL context. |
+| SDL3            | 3.4 (SDL3-CS) | SDL_Renderer (direct3d11, opengl) | Desktop | samples/Sample.Sdl3.Renderer/ | Working (Windows; Linux in CI) | See `docs/sdl3/quickstart.md`. Calls the SDL3 library directly, so any C# binding works. CI runs direct3d11 on WARP and opengl on Mesa llvmpipe (Windows and Linux). macOS unrun. |
 | Unity           | 6       | D3D11, D3D12, Vulkan, OpenGL | Desktop (Windows x64) | samples/Sample.Unity/ | Working (local only) | See `docs/unity/quickstart.md`. Mono and IL2CPP. Verified by the maintainer locally, never in CI. Linux is not verified. |
 | Unity           | 6       | OpenGL ES 3 | Android | samples/Sample.Unity/ | Working (local only) | See `docs/unity/quickstart.md`. IL2CPP, arm64, OpenGLES3 only (not Vulkan, not OpenGLES2). |
 | Unity           | 6       | Metal | Desktop (macOS) | samples/Sample.Unity/ | Working (local only) | See `docs/unity/quickstart.md`. Verified on a Mac (Apple M5 Pro, Unity 6000.6.3f1, built-in pipeline, URP 17.6 and HDRP 17.6): the smoke test, including the `SkiaDirectCanvas` area, passes in Gamma and Linear on the built-in pipeline and URP and in Linear on HDRP (HDRP needs Linear), each also with `--msaa`, and the Editor tests pass; Metal API and GPU validation (`MTL_DEBUG_LAYER=1`, `METAL_DEVICE_WRAPPER_TYPE=1`, `MTL_SHADER_VALIDATION=1`) reports nothing on the built-in, URP and HDRP players. Direct canvas refuses MSAA targets like D3D12 and Vulkan, and under URP and HDRP on Metal the camera renders into the multisampled back buffer itself, so `--msaa` refuses that too. Unrun: IL2CPP (the Mac IL2CPP module is not installed here), HDRP with its own asset MSAA mode (#367). |
@@ -51,12 +52,16 @@ which also draw straight into the current target (`SkiaDirectCanvas`).
 | Godot 4.7+ | 🟦 (Compat) | ❌ | 🟦 | 🟦 | 🟦 | ❌ |
 | Unity 6 | ✅ Windows, Android | ✅ | ✅ | ✅ | ✅ | ⛔ |
 | BRUTAL | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| SDL3 OpenGL (SDL_GL context) | ✅ Windows, Linux | ❌ | ❌ | ❌ | ❌ | ❌ |
+| SDL3 SDL_Renderer | 🟦 | 🟦 | ⛔ | ⛔ | ⛔ | ⛔ |
 
 BRUTAL's Vulkan is ✅ on Windows, Linux and macOS. SkiaSharp's macOS native has no Vulkan, so there Skia draws through
 Metal into the `MTLTexture` MoltenVK exports for each image (`VK_EXT_metal_objects`). For a swapchain image that export
 breaks the spec (the image can't be created for export) and works on MoltenVK; see the BRUTAL quickstart.
 
 BRUTAL's row is checked against its source and issues: it ships only Vulkan and OpenGL bindings, so every other column is ❌. Its OpenGL runs on Windows, Linux and macOS (4.1 core; macOS verified on a real Mac only, since GitHub's macOS runners have no hardware OpenGL). It has no Metal API (the Vulkan package only has generated `VK_EXT_metal_objects` structs, which the macOS path uses). Its maintainers also say unreleased WebAssembly (WebGPU), Xbox and Android work exists (ahwootech/BRUTAL issue 7). Revisit when web ships.
+
+SDL3 OpenGL is an app that owns an SDL_GL context (`SkiaGameRendering.Sdl3.OGL`, PR #443); macOS is untested. SDL3 SDL_Renderer covers its `opengl` and `direct3d11` renderers (`SkiaGameRendering.Sdl3.Renderer`). Its `direct3d12` and `vulkan` renderers expose device and texture handles and are next; its `metal` renderer exposes no texture handle, and `opengles2` (Android, the browser) is not wired up. No direct canvas yet.
 
 Unity WebGL is ⛔ because Unity's Emscripten must match the one SkiaSharp's wasm build uses (3.1.56) and nothing has been shown to work.
 

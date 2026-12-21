@@ -1,6 +1,6 @@
 name: build
 
-# PRs and master pushes run desktop-and-core (Release), desktop-builds (Release), metal-macos, godot-linux, raylib-linux, brutal-ogl-linux and sdl3-ogl-linux. Everything else runs nightly (09:00 UTC) or by hand:
+# PRs and master pushes run desktop-and-core (Release), desktop-builds (Release), metal-macos, godot-linux, raylib-linux, brutal-ogl-linux, sdl3-ogl-linux and sdl3-renderer-linux. Everything else runs nightly (09:00 UTC) or by hand:
 #   gh workflow run master.yml --ref <branch>                       # everything
 #   gh workflow run master.yml --ref <branch> -f only=ios-simulator # chosen jobs, comma-separated job ids, no spaces
 # `only` takes job ids (desktop-and-core, raylib-linux, metal-macos, android, ...); `webgl` selects the WebGL shards and
@@ -152,6 +152,13 @@ jobs:
           SKIAGAMERENDERING_GODOT_SKIP_DRIVERS: opengl3
           # The validation layer is registered above, so its test must run, not skip.
           SKIAGAMERENDERING_REQUIRE_VK_VALIDATION: 1
+      # SDL_Renderer's default Windows backend on WARP. Tests.Sdl3.Renderer (in Tests.proj above) covers opengl on Mesa.
+      - name: Run the SDL3 SDL_Renderer smoke test (direct3d11, WARP)
+        run: |
+          dotnet build samples/Sample.Sdl3.Renderer/Sample.Sdl3.Renderer.csproj -c ${{ matrix.configuration }}
+          dotnet samples/Sample.Sdl3.Renderer/bin/${{ matrix.configuration }}/net8.0/Sample.Sdl3.Renderer.dll --smoke-test --driver direct3d11
+        env:
+          SDL_RENDER_DIRECT3D11_WARP: 1
       # A golden-image failure is a picture, not a number: "2.7% of pixels differ" says nothing about
       # what moved. The tests write the render and a diff next to the test binary on failure.
       - name: Upload golden-image diffs
@@ -1051,10 +1058,39 @@ jobs:
             tests/**/golden-failures/*.png
           if-no-files-found: ignore
 
+  # SDL_Renderer on its default Linux backend, opengl, in a hidden SDL window on Mesa llvmpipe.
+  sdl3-renderer-linux:
+    if: github.event_name != 'workflow_dispatch' || (github.event_name == 'workflow_dispatch' && (inputs.only == '' || contains(format(',{0},', inputs.only), ',sdl3-renderer-linux,')))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build samples/Sample.Sdl3.Renderer/Sample.Sdl3.Renderer.csproj -c Release
+      - run: dotnet build tests/Tests.Sdl3.Renderer/Tests.Sdl3.Renderer.csproj -c Release
+      - name: Run the smoke test and the tests under Xvfb
+        # See sdl3-ogl-linux. Windows runs Tests.Sdl3.Renderer through Tests.proj.
+        run: |
+          xvfb-run --auto-servernum -e /dev/stderr -s "-screen 0 1280x1024x24 -noreset" -- dotnet samples/Sample.Sdl3.Renderer/bin/Release/net8.0/Sample.Sdl3.Renderer.dll --smoke-test --driver opengl
+          xvfb-run --auto-servernum -e /dev/stderr -s "-screen 0 1280x1024x24 -noreset" -- dotnet test tests/Tests.Sdl3.Renderer/Tests.Sdl3.Renderer.csproj -c Release --no-build --filter "FullyQualifiedName~SdlRendererTests" --logger "console;verbosity=detailed"
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 1
+          GALLIUM_DRIVER: llvmpipe
+          SDL_VIDEO_DRIVER: x11
+          SKIAGAMERENDERING_PINNED_RASTERIZER: 1
+      - name: Upload golden image diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-image-diffs-sdl3-renderer-linux
+          path: tests/**/golden-failures/*.png
+          if-no-files-found: ignore
+
   # Opens an issue when a nightly run fails, so a failure is never lost in the Actions tab.
   nightly-report:
     if: always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure')
-    needs: [desktop-and-core, desktop-builds, webgl-functional-shard, webgl-functional, webgl-aot, raylib-webgl, fna-webgl, raylib-linux, metal-macos, desktopgl-nativeaot, windowsdx-nativeaot, windowsdx12-nativeaot, monogame-native-windows, android, ios-simulator, godot-linux, brutal-linux, brutal-ogl-linux, sdl3-ogl-linux, brutal-macos]
+    needs: [desktop-and-core, desktop-builds, webgl-functional-shard, webgl-functional, webgl-aot, raylib-webgl, fna-webgl, raylib-linux, metal-macos, desktopgl-nativeaot, windowsdx-nativeaot, windowsdx12-nativeaot, monogame-native-windows, android, ios-simulator, godot-linux, brutal-linux, brutal-ogl-linux, sdl3-ogl-linux, sdl3-renderer-linux, brutal-macos]
     runs-on: ubuntu-latest
     permissions:
       issues: write

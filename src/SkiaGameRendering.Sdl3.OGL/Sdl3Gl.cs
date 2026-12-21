@@ -1,25 +1,18 @@
-using System.Runtime.InteropServices;
 using SkiaGameRendering.Sdl3;
 
 namespace SkiaGameRendering
 {
     /// <summary>The SDL3 OpenGL calls the adapter needs: the current context and its proc-address function.</summary>
-    internal static partial class Sdl3Gl
+    internal static class Sdl3Gl
     {
-        [LibraryImport(Sdl3Native.Library, EntryPoint = "SDL_GL_GetCurrentContext")]
-        private static partial IntPtr SDL_GL_GetCurrentContext();
-
-        [LibraryImport(Sdl3Native.Library, EntryPoint = "SDL_GL_GetProcAddress", StringMarshalling = StringMarshalling.Utf8)]
-        private static partial IntPtr SDL_GL_GetProcAddress(string proc);
-
         /// <summary>SDL's proc-address function, once an SDL OpenGL context is current on this thread.</summary>
         internal static Func<string, IntPtr> RequireCurrentContext()
         {
-            if (SDL_GL_GetCurrentContext() == IntPtr.Zero)
+            if (Sdl3GlNative.GetCurrentContext() == IntPtr.Zero)
                 throw new InvalidOperationException(
                     "No SDL OpenGL context is current on this thread. Create one with SDL_GL_CreateContext (or call " +
                     $"SDL_GL_MakeCurrent) before creating a SkiaGlContext. SDL_GetError: '{Sdl3Native.GetError()}'.");
-            return SDL_GL_GetProcAddress;
+            return Sdl3GlNative.GetProcAddress;
         }
     }
 

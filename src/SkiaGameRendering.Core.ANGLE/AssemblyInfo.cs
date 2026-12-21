@@ -13,3 +13,7 @@ using System.Runtime.CompilerServices;
 // name) needs D3D11Com.GetDevice/GetImmediateContext/Release: Unity exposes a texture's native
 // pointer but not the device, so it asks the texture - see SkiaUnityRenderThread.
 [assembly: InternalsVisibleTo("SkiaGameRendering.Unity")]
+// SkiaGameRendering.Sdl3.Renderer needs D3D11Com.GetImmediateContext/Release/GetTexture2DDesc: SDL hands out its
+// renderer's ID3D11Device and each texture's ID3D11Texture2D, but not the context, and the adapter checks the
+// texture's format before wrapping it - see SdlD3D11Backend.
+[assembly: InternalsVisibleTo("SkiaGameRendering.Sdl3.Renderer")]
