@@ -1059,10 +1059,21 @@ jobs:
     permissions:
       issues: write
     steps:
-      - name: Open an issue for the failed nightly
+      # Comment on the open "Nightly CI failed" issue if there is one, so failures don't pile up as duplicates.
+      - name: Report the failed nightly
         env:
           GH_TOKEN: ${{ github.token }}
           NEEDS: ${{ toJSON(needs) }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          date=$(date -u +%F)
           failed=$(echo "$NEEDS" | jq -r 'to_entries[] | select(.value.result == "failure") | .key' | paste -sd, -)
-          gh issue create --repo ${{ github.repository }}             --title "Nightly CI failed: $(date -u +%F)"             --body "Failed jobs: $failed. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          body="$date failed jobs: $failed. Run: $RUN_URL"
+          issue=$(gh issue list --repo "$REPO" --state open --search 'in:title "Nightly CI failed"' --json number,title \
+            --jq '[.[] | select(.title | startswith("Nightly CI failed"))] | max_by(.number) | .number // empty')
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --repo "$REPO" --body "$body"
+          else
+            gh issue create --repo "$REPO" --title "Nightly CI failed: $date" --body "$body"
+          fi
