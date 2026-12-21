@@ -1,6 +1,6 @@
 name: build
 
-# PRs and master pushes run desktop-and-core (Release), desktop-builds (Release), metal-macos, godot-linux and raylib-linux. Everything else runs nightly (09:00 UTC) or by hand:
+# PRs and master pushes run desktop-and-core (Release), desktop-builds (Release), metal-macos, godot-linux, raylib-linux, brutal-ogl-linux and sdl3-ogl-linux. Everything else runs nightly (09:00 UTC) or by hand:
 #   gh workflow run master.yml --ref <branch>                       # everything
 #   gh workflow run master.yml --ref <branch> -f only=ios-simulator # chosen jobs, comma-separated job ids, no spaces
 # `only` takes job ids (desktop-and-core, raylib-linux, metal-macos, android, ...); `webgl` selects the WebGL shards and
@@ -225,6 +225,8 @@ jobs:
       - run: dotnet build samples/Sample.Brutal.Quad/Sample.Brutal.Quad.csproj -c ${{ matrix.configuration }}
       - run: dotnet build src/SkiaGameRendering.Brutal.OGL/SkiaGameRendering.Brutal.OGL.csproj -c ${{ matrix.configuration }}
       - run: dotnet build samples/Sample.Brutal.OGL/Sample.Brutal.OGL.csproj -c ${{ matrix.configuration }}
+      - run: dotnet build src/SkiaGameRendering.Sdl3.OGL/SkiaGameRendering.Sdl3.OGL.csproj -c ${{ matrix.configuration }}
+      - run: dotnet build samples/Sample.Sdl3.OGL/Sample.Sdl3.OGL.csproj -c ${{ matrix.configuration }}
       - run: dotnet build benchmarks/Benchmarks.Brutal/Benchmarks.Brutal.csproj -c ${{ matrix.configuration }}
       - run: dotnet build benchmarks/Benchmarks.Brutal.OGL/Benchmarks.Brutal.OGL.csproj -c ${{ matrix.configuration }}
       - run: dotnet build benchmarks/Benchmarks.ShapeRendering.DesktopGL/Benchmarks.ShapeRendering.DesktopGL.csproj -c ${{ matrix.configuration }}
@@ -1020,10 +1022,39 @@ jobs:
             tests/**/golden-failures/*.png
           if-no-files-found: ignore
 
+  sdl3-ogl-linux:
+    if: github.event_name != 'workflow_dispatch' || (github.event_name == 'workflow_dispatch' && (inputs.only == '' || contains(format(',{0},', inputs.only), ',sdl3-ogl-linux,')))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build samples/Sample.Sdl3.OGL/Sample.Sdl3.OGL.csproj -c Release
+      - run: dotnet build tests/Tests.Sdl3.OGL/Tests.Sdl3.OGL.csproj -c Release
+      - name: Run the smoke test and the tests under Xvfb
+        # SDL's X11 video driver needs a display even for a hidden window. Windows runs Tests.Sdl3.OGL through Tests.proj.
+        run: |
+          xvfb-run --auto-servernum -e /dev/stderr -s "-screen 0 1280x1024x24 -noreset" -- dotnet samples/Sample.Sdl3.OGL/bin/Release/net8.0/Sample.Sdl3.OGL.dll --smoke-test
+          xvfb-run --auto-servernum -e /dev/stderr -s "-screen 0 1280x1024x24 -noreset" -- dotnet test tests/Tests.Sdl3.OGL/Tests.Sdl3.OGL.csproj -c Release --no-build --logger "console;verbosity=detailed"
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 1
+          GALLIUM_DRIVER: llvmpipe
+          SDL_VIDEO_DRIVER: x11
+          SKIAGAMERENDERING_PINNED_RASTERIZER: 1
+      - name: Upload golden image diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-image-diffs-sdl3-ogl-linux
+          path: |
+            tests/**/golden-failures/*.png
+          if-no-files-found: ignore
+
   # Opens an issue when a nightly run fails, so a failure is never lost in the Actions tab.
   nightly-report:
     if: always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure')
-    needs: [desktop-and-core, desktop-builds, webgl-functional-shard, webgl-functional, webgl-aot, raylib-webgl, fna-webgl, raylib-linux, metal-macos, desktopgl-nativeaot, windowsdx-nativeaot, windowsdx12-nativeaot, monogame-native-windows, android, ios-simulator, godot-linux, brutal-linux, brutal-ogl-linux, brutal-macos]
+    needs: [desktop-and-core, desktop-builds, webgl-functional-shard, webgl-functional, webgl-aot, raylib-webgl, fna-webgl, raylib-linux, metal-macos, desktopgl-nativeaot, windowsdx-nativeaot, windowsdx12-nativeaot, monogame-native-windows, android, ios-simulator, godot-linux, brutal-linux, brutal-ogl-linux, sdl3-ogl-linux, brutal-macos]
     runs-on: ubuntu-latest
     permissions:
       issues: write

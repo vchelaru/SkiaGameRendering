@@ -14,7 +14,7 @@ namespace SkiaGameRendering
     /// <see cref="SkiaRenderTarget2D.End"/> must run on the thread that owns it with that context current. The
     /// context must be OpenGL 3.3 or newer (core or compatibility).
     /// </summary>
-    public sealed class SkiaGlContext : IDisposable
+    public sealed partial class SkiaGlContext : IDisposable
     {
         GRContext? _grContext;
         readonly GlFunctions _gl;

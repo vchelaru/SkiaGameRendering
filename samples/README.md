@@ -21,6 +21,7 @@
 - `Sample.Unity/`: Unity 6 project (Windows D3D11 and D3D12, macOS Metal). Run `eng/build-unity-package.ps1` first to fill the package's `Plugins/`; `--smoke-test` checks the rendered pixels and exits
 - `Sample.Brutal/`: BRUTAL headless Vulkan sample (`--smoke-test` checks one pixel through Vulkan; Windows, Linux)
 - `Sample.Brutal.Quad/`: BRUTAL renderer that draws the shared Scene through `SkiaRenderTarget2D` and samples it on a textured quad into an offscreen image (headless; `--smoke-test` checks the Scene pixels; Windows, Linux)
+- `Sample.Brutal.OGL/`, `Sample.Sdl3.OGL/`: an app that owns its OpenGL context, on GLFW and on SDL3 (SDL3-CS). Both run the shared `Shared/GlApp/GlAppSample.cs`; `--smoke-test` checks the pixels, `--direct` draws through `SkiaDirectCanvas`
 - `Test/` — More comprehensive test with dynamic add/remove, FPS counter, input handling
 
 DesktopGL, WindowsDX, KNI WindowsDX, and both FNA samples share the same `Game1.cs` via a linked file include; KNI DesktopGL has its own copy.

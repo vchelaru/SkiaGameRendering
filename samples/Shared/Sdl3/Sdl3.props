@@ -1,0 +1,6 @@
+<Project>
+  <!-- The graphics-API-neutral SDL3 sample plumbing, shared by every SDL3 sample. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" LinkBase="Sdl3" />
+  </ItemGroup>
+</Project>

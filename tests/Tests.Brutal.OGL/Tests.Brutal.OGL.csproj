@@ -21,7 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\SkiaGameRendering.Brutal.OGL\SkiaGameRendering.Brutal.OGL.csproj" />
     <!-- Test-only glReadPixels, shared with the sample. -->
-    <Compile Include="..\..\samples\Sample.Brutal.OGL\GlReadback.cs" Link="GlReadback.cs" />
+    <Compile Include="..\..\samples\Shared\GlApp\GlReadback.cs" Link="GlReadback.cs" />
     <Compile Include="..\Shared\GoldenScene.cs" Link="GoldenScene.cs" />
     <Compile Include="..\Shared\GoldenImage.cs" Link="GoldenImage.cs" />
     <Compile Include="..\Shared\MultiSampleChecks.cs" Link="MultiSampleChecks.cs" />

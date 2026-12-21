@@ -1,0 +1,7 @@
+<Project>
+  <!-- The sample body and GL helpers shared by every sample whose app owns its OpenGL context. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" LinkBase="GlApp" />
+  </ItemGroup>
+  <Import Project="..\Scene.props" />
+</Project>

@@ -2,8 +2,8 @@
 
 [![NuGet](https://img.shields.io/nuget/v/SkiaGameRendering)](https://www.nuget.org/packages/SkiaGameRendering) [![Join the chat](https://img.shields.io/discord/586997072373481494)](https://discord.gg/tG5RBgw)
 
-Draw SkiaSharp vector art, text and SVG straight into MonoGame, KNI, FNA, raylib, Stride, Godot and
-Unity textures on the GPU, with no CPU readback.
+Draw SkiaSharp vector art, text and SVG straight into MonoGame, KNI, FNA, raylib, Stride, Godot,
+Unity and SDL3 textures on the GPU, with no CPU readback.
 
 ## Platform Support
 
@@ -29,6 +29,7 @@ Unity textures on the GPU, with no CPU readback.
 |  | [D3D12](docs/stride/d3d12-quickstart.md) | [`SkiaGameRendering.Stride.D3D12`](https://www.nuget.org/packages/SkiaGameRendering.Stride.D3D12) | Windows |
 | BRUTAL | [Vulkan](docs/brutal/quickstart.md) | [`SkiaGameRendering.Brutal`](https://www.nuget.org/packages/SkiaGameRendering.Brutal) | Windows, Linux, macOS (MoltenVK) |
 |  | [OpenGL](docs/brutal/quickstart.md#opengl) | [`SkiaGameRendering.Brutal.OGL`](https://www.nuget.org/packages/SkiaGameRendering.Brutal.OGL) | Windows, Linux, macOS |
+| SDL3 | [OpenGL](docs/sdl3/quickstart.md) | [`SkiaGameRendering.Sdl3.OGL`](https://www.nuget.org/packages/SkiaGameRendering.Sdl3.OGL) | Windows, Linux |
 | Godot 4.7+ | [Vulkan, D3D12, Metal, OpenGL 3.3](docs/godot/quickstart.md) | Source only | Windows, Linux, macOS |
 | Unity 6 | [D3D11, D3D12, Vulkan, OpenGL, Metal, OpenGL ES](docs/unity/quickstart.md) | [UPM](docs/unity/quickstart.md) | Windows x64, macOS, Android |
 
