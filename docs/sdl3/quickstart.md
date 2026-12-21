@@ -103,8 +103,8 @@ direct.End();
 SDL.RenderPresent(renderer);
 ```
 
-- Canvas coordinates are window pixels from the top left. SDL's viewport, clip, scale and logical presentation don't
-  apply to it.
+- Canvas coordinates are SDL's render coordinates: `Begin()` applies SDL's logical presentation, render scale,
+  viewport and clip rect, so a rect lands on the same pixels whether `SDL_RenderFillRect` or Skia draws it.
 - It draws only into the window: `Begin()` throws while an SDL target texture is set (`SDL_SetRenderTarget`).
 - Dispose it before the context.
 

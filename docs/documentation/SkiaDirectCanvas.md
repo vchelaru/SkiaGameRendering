@@ -56,8 +56,8 @@ color attachment must be a texture or renderbuffer, or `Begin` throws `NotSuppor
 
 SDL3 SDL_Renderer (package `SkiaGameRendering.Sdl3.Renderer`, `direct3d11` and `opengl` renderers) has a
 `SkiaDirectCanvas` constructed with the `SkiaSdlRendererContext`. `Begin` runs SDL's queued draws first
-(`SDL_FlushRenderer`) and draws into the window's back buffer, sized by `SDL_GetRenderOutputSize`; it throws while an
-SDL target texture is set. `End` gives SDL its state back, so SDL's later draws need nothing set again. See the
+(`SDL_FlushRenderer`) and draws into the window's back buffer in SDL's render coordinates: its logical presentation,
+render scale, viewport and clip rect apply to the canvas. It throws while an SDL target texture is set. `End` gives SDL its state back, so SDL's later draws need nothing set again. See the
 [SDL3 quick start](../sdl3/quickstart.md#sdl_renderer).
 
 Stride on Direct3D 11 has the same thing as `SkiaDirectCanvas`. `Begin` takes the

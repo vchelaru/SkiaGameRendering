@@ -101,6 +101,70 @@ public sealed class SdlDirectCanvasTests
         Assert.True(differing < composited.Length / 4 / 200, $"{differing} pixels differ between direct and composited.");
     }
 
+    /// <summary>
+    /// Under a 320x180 letterboxed logical presentation, a viewport and a clip rect, Skia's DrawRect of a rect lands on
+    /// exactly the pixels SDL_RenderFillRect of the same rect does, including where the viewport and the clip cut it.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(SdlRendererTests.Drivers), MemberType = typeof(SdlRendererTests))]
+    public void DirectCanvas_FollowsSdlLogicalPresentationViewportAndClip(string driver)
+    {
+        const int Width = 640, Height = 480; // letterboxed: 320x180 scales by 2 to 640x360, 60 px bars top and bottom
+        using var harness = new SdlRendererHarness(driver, Width, Height);
+        harness.TargetWindow();
+        using var context = new SkiaSdlRendererContext(harness.Renderer);
+        using var direct = new SkiaDirectCanvas(context);
+        var renderer = harness.Renderer;
+        // Crosses the viewport's left and bottom edges and the clip rect's right edge.
+        var rects = new[] { new SDL.FRect { X = -10, Y = 20, W = 50, H = 30 }, new SDL.FRect { X = 60, Y = 70, W = 120, H = 60 } };
+
+        byte[] Draw(bool skia)
+        {
+            SDL.SetRenderLogicalPresentation(renderer, 0, 0, SDL.RendererLogicalPresentation.Disabled);
+            SDL.SetRenderViewport(renderer, IntPtr.Zero);
+            SDL.SetRenderClipRect(renderer, IntPtr.Zero);
+            SDL.SetRenderDrawColor(renderer, 20, 30, 200, 255);
+            SDL.RenderClear(renderer);
+
+            SDL.SetRenderLogicalPresentation(renderer, 320, 180, SDL.RendererLogicalPresentation.Letterbox);
+            var viewport = new SDL.Rect { X = 30, Y = 15, W = 200, H = 100 };
+            SDL.SetRenderViewport(renderer, in viewport);
+            var clip = new SDL.Rect { X = 0, Y = 0, W = 150, H = 100 };
+            SDL.SetRenderClipRect(renderer, in clip);
+            if (skia)
+            {
+                direct.Begin();
+                using var paint = new SKPaint { Color = new SKColor(210, 50, 90) };
+                foreach (var r in rects)
+                    direct.Canvas.DrawRect(r.X, r.Y, r.W, r.H, paint);
+                direct.End();
+            }
+            else
+            {
+                SDL.SetRenderDrawColor(renderer, 210, 50, 90, 255);
+                foreach (var r in rects)
+                    SDL.RenderFillRect(renderer, in r);
+            }
+
+            SDL.SetRenderLogicalPresentation(renderer, 0, 0, SDL.RendererLogicalPresentation.Disabled);
+            SDL.SetRenderViewport(renderer, IntPtr.Zero);
+            SDL.SetRenderClipRect(renderer, IntPtr.Zero);
+            return harness.Read();
+        }
+
+        var bySdl = Draw(skia: false);
+        var bySkia = Draw(skia: true);
+        Assert.Equal(Width * Height * 4, bySdl.Length);
+        // The SDL frame drew something inside the viewport and left the letterbox bar alone.
+        Assert.Equal(((byte)210, (byte)50, (byte)90), PixelAt(bySdl, Width, 2 * (30 + 100), 60 + 2 * (15 + 80)));
+        Assert.Equal(((byte)20, (byte)30, (byte)200), PixelAt(bySdl, Width, 100, 30));
+        var differing = 0;
+        for (var i = 0; i < bySdl.Length; i += 4)
+            if (bySdl[i] != bySkia[i] || bySdl[i + 1] != bySkia[i + 1] || bySdl[i + 2] != bySkia[i + 2])
+                differing++;
+        Assert.True(differing == 0, $"{differing} pixels differ between SDL's and Skia's rects.");
+    }
+
     [Theory]
     [MemberData(nameof(SdlRendererTests.Drivers), MemberType = typeof(SdlRendererTests))]
     public void Begin_WithTargetTextureSet_Throws(string driver)
