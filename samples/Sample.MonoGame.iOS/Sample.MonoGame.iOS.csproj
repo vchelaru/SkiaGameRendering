@@ -10,8 +10,8 @@
     <ApplicationTitle>Skia MonoGame Sample</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-    <!-- Simulator builds need no signature, and re-signing the runtime pack's pre-signed dylibs fails on CI runners ("timestamps differ"). -->
-    <EnableCodeSigning Condition="$(RuntimeIdentifier.StartsWith('iossimulator'))">false</EnableCodeSigning>
+    <!-- Re-signing the runtime pack's pre-signed dylibs for the simulator fails on CI runners ("timestamps differ"); the ad-hoc simulator signature needs no secure timestamp. -->
+    <CodesignExtraArgs Condition="$(RuntimeIdentifier.StartsWith('iossimulator'))">--timestamp=none</CodesignExtraArgs>
   </PropertyGroup>
 
   <ItemGroup>
