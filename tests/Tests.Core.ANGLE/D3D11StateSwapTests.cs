@@ -62,4 +62,28 @@ public sealed class D3D11StateSwapTests
             D3D11Com.Release(device);
         }
     }
+
+    /// <summary>
+    /// SDL's direct3d11 renderer creates its device with D3D11_CREATE_DEVICE_SINGLETHREADED, which refuses a context
+    /// state object created without the matching flag.
+    /// </summary>
+    [Fact]
+    public void Factory_InitializesOn_SingleThreadedDevice()
+    {
+        var (device, context) = WarpDevice.Create(D3D11Com.D3D11_CREATE_DEVICE_SINGLETHREADED);
+        try
+        {
+            Assert.Equal(D3D11Com.D3D11_CREATE_DEVICE_SINGLETHREADED,
+                D3D11Com.GetCreationFlags(device) & D3D11Com.D3D11_CREATE_DEVICE_SINGLETHREADED);
+            using var factory = new AngleSkiaSurfaceFactory();
+            factory.InitializeFromNative(device, context);
+            factory.BeginDraw();
+            factory.EndDraw();
+        }
+        finally
+        {
+            D3D11Com.Release(context);
+            D3D11Com.Release(device);
+        }
+    }
 }

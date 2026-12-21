@@ -19,9 +19,10 @@ static class WarpDevice
         int[]? pFeatureLevels, uint featureLevels, uint sdkVersion,
         out IntPtr ppDevice, out int pFeatureLevel, out IntPtr ppImmediateContext);
 
-    internal static (IntPtr device, IntPtr context) Create()
+    /// <param name="flags">D3D11_CREATE_DEVICE_FLAG, e.g. <c>D3D11_CREATE_DEVICE_SINGLETHREADED</c> as SDL's renderer uses.</param>
+    internal static (IntPtr device, IntPtr context) Create(uint flags = 0)
     {
-        int hr = D3D11CreateDevice(IntPtr.Zero, D3D_DRIVER_TYPE_WARP, IntPtr.Zero, 0,
+        int hr = D3D11CreateDevice(IntPtr.Zero, D3D_DRIVER_TYPE_WARP, IntPtr.Zero, flags,
             new[] { D3D_FEATURE_LEVEL_11_0 }, 1, D3D11_SDK_VERSION,
             out var device, out _, out var context);
         Assert.True(hr >= 0, $"D3D11CreateDevice (WARP) failed. HRESULT: 0x{hr:X8}");

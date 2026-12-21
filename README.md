@@ -30,6 +30,7 @@ Unity and SDL3 textures on the GPU, with no CPU readback.
 | BRUTAL | [Vulkan](docs/brutal/quickstart.md) | [`SkiaGameRendering.Brutal`](https://www.nuget.org/packages/SkiaGameRendering.Brutal) | Windows, Linux, macOS (MoltenVK) |
 |  | [OpenGL](docs/brutal/quickstart.md#opengl) | [`SkiaGameRendering.Brutal.OGL`](https://www.nuget.org/packages/SkiaGameRendering.Brutal.OGL) | Windows, Linux, macOS |
 | SDL3 | [OpenGL](docs/sdl3/quickstart.md) | [`SkiaGameRendering.Sdl3.OGL`](https://www.nuget.org/packages/SkiaGameRendering.Sdl3.OGL) | Windows, Linux |
+| SDL3 | [SDL_Renderer (D3D11, OpenGL)](docs/sdl3/quickstart.md#sdl_renderer) | [`SkiaGameRendering.Sdl3.Renderer`](https://www.nuget.org/packages/SkiaGameRendering.Sdl3.Renderer) | Windows, Linux |
 | Godot 4.7+ | [Vulkan, D3D12, Metal, OpenGL 3.3](docs/godot/quickstart.md) | Source only | Windows, Linux, macOS |
 | Unity 6 | [D3D11, D3D12, Vulkan, OpenGL, Metal, OpenGL ES](docs/unity/quickstart.md) | [UPM](docs/unity/quickstart.md) | Windows x64, macOS, Android |
 

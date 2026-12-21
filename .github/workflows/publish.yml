@@ -94,6 +94,8 @@ jobs:
         run: dotnet pack src/SkiaGameRendering.Brutal.OGL/SkiaGameRendering.Brutal.OGL.csproj -c Release -p:LibraryVersion=${{ inputs.version }} -o .artifacts/packages
       - name: Pack SkiaGameRendering.Sdl3.OGL
         run: dotnet pack src/SkiaGameRendering.Sdl3.OGL/SkiaGameRendering.Sdl3.OGL.csproj -c Release -p:LibraryVersion=${{ inputs.version }} -o .artifacts/packages
+      - name: Pack SkiaGameRendering.Sdl3.Renderer
+        run: dotnet pack src/SkiaGameRendering.Sdl3.Renderer/SkiaGameRendering.Sdl3.Renderer.csproj -c Release -p:LibraryVersion=${{ inputs.version }} -o .artifacts/packages
 
       - uses: actions/upload-artifact@v4
         with:

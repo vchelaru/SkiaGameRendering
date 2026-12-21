@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\eng\Versions.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>SkiaGameRendering</RootNamespace>
+    <PackageId>SkiaGameRendering.Sdl3.Renderer</PackageId>
+    <Version>$(LibraryVersion)</Version>
+    <!-- Calls the native SDL3 library directly, so it references no C# SDL3 binding and works with any of them. -->
+    <Description>GPU SkiaSharp rendering into SDL_Texture targets for SDL3 apps that draw with SDL_Renderer (direct3d11 and opengl renderers), with no CPU readback.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <RepositoryUrl>https://github.com/vchelaru/SkiaGameRendering</RepositoryUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="[$(SkiaSharpVersion)]" />
+    <!-- The main SkiaSharp package only carries Windows/macOS native assets implicitly. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="[$(SkiaSharpVersion)]" />
+    <!-- SDL's direct3d11 renderer, through ANGLE. -->
+    <ProjectReference Include="..\SkiaGameRendering.Core.ANGLE\SkiaGameRendering.Core.ANGLE.csproj" />
+    <!-- SDL's opengl renderer, on SDL's own GL context. -->
+    <ProjectReference Include="..\SkiaGameRendering.Core.OGL\SkiaGameRendering.Core.OGL.csproj" />
+  </ItemGroup>
+
+  <!-- The SDL3 plumbing every SDL3 backend shares. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Sdl3\*.cs" LinkBase="Sdl3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

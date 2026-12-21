@@ -29,6 +29,7 @@ namespace SkiaGameRendering.Core.ANGLE
 
         const uint D3D11_SDK_VERSION = 7;
         const int D3D_FEATURE_LEVEL_11_0 = 0xb000;
+        internal const uint D3D11_CREATE_DEVICE_SINGLETHREADED = 0x1;
 
         /// <summary>IUnknown::QueryInterface, vtable slot 0. AddRefs on success.</summary>
         internal static IntPtr QueryInterface(IntPtr unknown, in Guid iid)
@@ -58,17 +59,21 @@ namespace SkiaGameRendering.Core.ANGLE
         ///
         /// Always requests feature level 11_0 and emulates ID3D11Device1 - the same fixed choice
         /// the SharpDX reflection this replaces made via <c>MakeGenericMethod(device1Type)</c>.
+        /// A device created single-threaded (SDL's direct3d11 renderer, by default) refuses a state
+        /// object without the matching flag (E_INVALIDARG), so the flag follows the device's.
         /// </summary>
         internal static IntPtr CreateDeviceContextState(IntPtr device1)
         {
             var fn = (delegate* unmanaged[Stdcall]<IntPtr, uint, int*, uint, uint, Guid*, int*, void**, int>)
                 (*(void***)device1)[47];
+            // D3D11_1_CREATE_DEVICE_CONTEXT_STATE_SINGLETHREADED has the value of D3D11_CREATE_DEVICE_SINGLETHREADED.
+            var flags = GetCreationFlags(device1) & D3D11_CREATE_DEVICE_SINGLETHREADED;
 
             int featureLevel = D3D_FEATURE_LEVEL_11_0;
             var emulatedInterface = IID_ID3D11Device1;
             int chosenLevel;
             void* state;
-            int hr = fn(device1, 0, &featureLevel, 1, D3D11_SDK_VERSION, &emulatedInterface, &chosenLevel, &state);
+            int hr = fn(device1, flags, &featureLevel, 1, D3D11_SDK_VERSION, &emulatedInterface, &chosenLevel, &state);
             if (hr < 0)
                 throw new InvalidOperationException($"ID3D11Device1::CreateDeviceContextState failed. HRESULT: 0x{hr:X8}");
             return (IntPtr)state;
@@ -107,6 +112,13 @@ namespace SkiaGameRendering.Core.ANGLE
             void* context;
             fn(device, &context);
             return (IntPtr)context;
+        }
+
+        /// <summary>ID3D11Device::GetCreationFlags, vtable slot 38: the D3D11_CREATE_DEVICE_FLAG the device was created with.</summary>
+        internal static uint GetCreationFlags(IntPtr device)
+        {
+            var fn = (delegate* unmanaged[Stdcall]<IntPtr, uint>)(*(void***)device)[38];
+            return fn(device);
         }
 
         /// <summary>

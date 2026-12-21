@@ -3,7 +3,7 @@
 For an SDL3 app that renders through an OpenGL 3.3+ context from `SDL_GL_CreateContext`. Skia draws into a
 `GL_TEXTURE_2D` (`SkiaRenderTarget2D`) or straight into the bound framebuffer (`SkiaDirectCanvas`). The package calls the
 native SDL3 library directly, so it works with any C# binding: [SDL3-CS](https://www.nuget.org/packages/SDL3-CS) (used by
-the sample), FNA's SDL3-CS, or another. SDL_GPU and SDL_Renderer are not supported yet.
+the sample), FNA's SDL3-CS, or another. SDL_GPU is not supported yet; for SDL_Renderer see [below](#sdl_renderer).
 
 Verified on Windows and Linux (X11). macOS is untested.
 
@@ -44,3 +44,51 @@ package, and its contracts (state, texture format, multisampling, direct canvas)
 
 `samples/Sample.Sdl3.OGL` is a complete example; `--smoke-test` checks the pixels and exits 0 if they are right, and
 `--direct` draws through `SkiaDirectCanvas`. `Tests.Sdl3.OGL` runs the shared scene against a golden image in CI.
+
+## SDL_Renderer
+
+For apps that draw with SDL3's 2D API. Skia renders into an `SDL_Texture` on the GPU, and you draw it with
+`SDL_RenderTexture` like any other texture. The package calls the SDL3 library your app already loads, so it works with
+any C# binding ([SDL3-CS](https://www.nuget.org/packages/SDL3-CS), FNA's SDL3-CS, or another).
+
+Supported renderers: `direct3d11` (SDL's default on Windows) and `opengl` (its default on Linux). Any other throws
+`NotSupportedException`; pick one with `SDL_CreateRenderer(window, "opengl")` or the `SDL_RENDER_DRIVER` hint.
+
+```powershell
+dotnet add package SkiaGameRendering.Sdl3.Renderer
+```
+
+```cs
+using SDL3;
+using SkiaGameRendering;
+using SkiaSharp;
+
+SDL.Init(SDL.InitFlags.Video);
+var window = SDL.CreateWindow("SDL3 + Skia", 800, 600, 0);
+var renderer = SDL.CreateRenderer(window, null);
+
+var skia = new SkiaSdlRendererContext(renderer);
+var target = new SkiaRenderTarget2D(skia, 800, 600);
+using var paint = new SKPaint { Color = SKColors.Crimson, IsAntialias = true };
+
+// every frame
+target.Begin();
+target.Canvas.DrawCircle(400, 300, 100, paint);
+target.End();
+
+SDL.RenderClear(renderer);
+SDL.RenderTexture(renderer, target.Texture, IntPtr.Zero, IntPtr.Zero);
+SDL.RenderPresent(renderer);
+
+// shutdown: targets, then the context, then the renderer
+target.Dispose();
+skia.Dispose();
+SDL.DestroyRenderer(renderer);
+```
+
+- The texture holds premultiplied alpha, and its blend mode is set to `SDL_BLENDMODE_BLEND_PREMULTIPLIED`.
+- `Begin()` runs SDL's queued draws first (`SDL_FlushRenderer`), so Skia's pass lands in order with yours.
+- There is no `SkiaDirectCanvas` (drawing straight into the window) for SDL_Renderer yet.
+- A `direct3d11` renderer created with `SDL_COLORSPACE_SRGB_LINEAR` output is not supported.
+
+`samples/Sample.Sdl3.Renderer` draws the shared scene; `--driver opengl` picks the renderer.
