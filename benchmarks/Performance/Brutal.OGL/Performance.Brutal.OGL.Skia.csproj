@@ -21,7 +21,7 @@
   <ItemGroup>
     <Compile Include="..\Shared\Skia\*.cs" Link="Shared\Skia\%(Filename)%(Extension)" />
     <!-- The sample's present blit and its readback, which here only saves the screenshots. -->
-    <Compile Include="..\..\..\samples\Sample.Brutal.OGL\GlBlit.cs" Link="GlBlit.cs" />
-    <Compile Include="..\..\..\samples\Sample.Brutal.OGL\GlReadback.cs" Link="GlReadback.cs" />
+    <Compile Include="..\..\..\samples\Shared\GlApp\GlBlit.cs" Link="GlBlit.cs" />
+    <Compile Include="..\..\..\samples\Shared\GlApp\GlReadback.cs" Link="GlReadback.cs" />
   </ItemGroup>
 </Project>

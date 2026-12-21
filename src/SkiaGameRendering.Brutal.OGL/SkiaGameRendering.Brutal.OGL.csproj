@@ -23,6 +23,11 @@
     <ProjectReference Include="..\SkiaGameRendering.Core.OGL\SkiaGameRendering.Core.OGL.csproj" />
   </ItemGroup>
 
+  <!-- The API for an app that owns its GL context, shared with SkiaGameRendering.Sdl3.OGL. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\GlApp\*.cs" LinkBase="GlApp" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <None Include="..\..\LICENSE.md" Pack="true" PackagePath="\" />

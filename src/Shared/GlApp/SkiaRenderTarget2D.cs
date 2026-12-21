@@ -45,7 +45,7 @@ namespace SkiaGameRendering
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
             if (colorType != SKColorType.Rgba8888)
-                throw new NotSupportedException($"SkiaRenderTarget2D on BRUTAL OpenGL draws Rgba8888, not {colorType}.");
+                throw new NotSupportedException($"SkiaRenderTarget2D on OpenGL draws Rgba8888, not {colorType}.");
             if (multiSampleCount is not (0 or 2 or 4 or 8))
                 throw new NotSupportedException($"multiSampleCount must be 0, 2, 4 or 8, not {multiSampleCount}.");
 

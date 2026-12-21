@@ -19,5 +19,5 @@
     <ProjectReference Include="..\..\src\SkiaGameRendering.Brutal.OGL\SkiaGameRendering.Brutal.OGL.csproj" />
   </ItemGroup>
 
-  <Import Project="..\Shared\Scene.props" />
+  <Import Project="..\Shared\GlApp\GlApp.props" />
 </Project>
