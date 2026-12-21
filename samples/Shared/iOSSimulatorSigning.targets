@@ -1,0 +1,11 @@
+<Project>
+  <!-- codesign refuses to replace the runtime pack's signature on libmono-component-hot_reload.dylib
+       ("timestamps differ by 182 seconds"): the error comes from the old signature, so strip it first. -->
+  <Target Name="StripRuntimePackSignatures" AfterTargets="_CreateAppBundle"
+          Condition="$(RuntimeIdentifier.StartsWith('iossimulator'))">
+    <ItemGroup>
+      <_PreSignedDylib Include="$(AppBundleDir)/*.dylib" />
+    </ItemGroup>
+    <Exec Command="codesign --remove-signature &quot;%(_PreSignedDylib.FullPath)&quot;" Condition="'@(_PreSignedDylib)' != ''" />
+  </Target>
+</Project>

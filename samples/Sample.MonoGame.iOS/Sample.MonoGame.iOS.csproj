@@ -10,8 +10,6 @@
     <ApplicationTitle>Skia MonoGame Sample</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-    <!-- Re-signing the runtime pack's pre-signed dylibs for the simulator fails on CI runners ("timestamps differ"); the ad-hoc simulator signature needs no secure timestamp. -->
-    <CodesignExtraArgs Condition="$(RuntimeIdentifier.StartsWith('iossimulator'))">--timestamp=none</CodesignExtraArgs>
   </PropertyGroup>
 
   <ItemGroup>
@@ -29,4 +27,5 @@
     <Compile Include="..\Shared\MobileDirectCanvasCheck.cs" Link="MobileDirectCanvasCheck.cs" />
   </ItemGroup>
   <Import Project="..\Shared\Scene.props" />
+  <Import Project="..\Shared\iOSSimulatorSigning.targets" />
 </Project>
