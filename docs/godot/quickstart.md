@@ -11,8 +11,8 @@ for how it is structured.
 
 ## Prerequisites
 
-- Godot 4.7 or newer, the .NET build (this package references `GodotSharp` 4.7.2 as a floor; a
-  newer editor's own `Godot.NET.Sdk` unifies it upward)
+- Godot 4.7.2 or newer, the .NET build (this package references `GodotSharp` 4.7.2 as a floor, so
+  restore fails with NU1605 on 4.7.0 and 4.7.1; a newer editor's own `Godot.NET.Sdk` unifies it upward)
 - A C# Godot project targeting .NET 8 or newer
 - Windows, Linux or macOS. Android and iOS are not supported, and Godot 4 cannot export C# games to the web.
 - One of: the **Forward+** or **Mobile** renderer on the **Vulkan** driver (Windows, Linux), the
@@ -111,7 +111,7 @@ makes macOS 26 and later kill C# games at launch, with or without this package.
 ## Build and run the sample in this repo
 
 `samples/Sample.Godot` is a complete Godot project (`project.godot`, `Main.tscn`, `Main.cs`). Build
-it with the .NET SDK like any other sample, then open or run it with a Godot 4.7 .NET editor
+it with the .NET SDK like any other sample, then open or run it with a Godot 4.7.2 or newer .NET editor
 binary - this repo does not ship or download Godot:
 
 ```powershell
