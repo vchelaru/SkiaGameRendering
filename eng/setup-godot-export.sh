@@ -11,7 +11,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 case "$(uname -s)" in
   Linux)  data="$HOME/.local/share/godot"; templates=(linux_release.x86_64) ;;
   Darwin) data="$HOME/Library/Application Support/Godot"; templates=(macos.zip) ;;
-  *)      data="$(cygpath -u "$APPDATA")/Godot"; root=$(cygpath -m "$root")
+  *)      data="$(cygpath -m "$APPDATA")/Godot"; root=$(cygpath -m "$root")
           templates=(windows_release_x86_64.exe windows_release_x86_64_console.exe) ;;
 esac
 
@@ -21,7 +21,8 @@ if [[ ! -f "$dir/${templates[0]}" ]]; then
   tpz=$(mktemp)
   curl -sSfL --retry 3 -o "$tpz" "https://github.com/godotengine/godot/releases/download/$version/Godot_v${version}_mono_export_templates.tpz"
   mkdir -p "$dir"
-  unzip -q -j -o "$tpz" "${templates[@]/#/templates/}" -d "$dir"
+  # 7z because Git Bash on Windows has no unzip; GitHub's runners all have 7z.
+  7z e -y -o"$dir" "$tpz" "${templates[@]/#/templates/}" > /dev/null
   rm "$tpz"
 fi
 ls -l "$dir"
