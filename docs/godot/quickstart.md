@@ -104,6 +104,10 @@ Full member list and other remarks are documented on
 Exporting needs no setup for this package. Ship the `data_<project>_<platform>_<arch>` folder Godot writes
 next to the executable (inside the `.app` on macOS): it holds the Skia native library.
 
+Export for macOS on a Mac, with **Codesign** set to "Xcode codesign" (the default there). Godot 4.7.2's built-in
+signer, the default on Windows and Linux, has [a bug](https://github.com/godotengine/godot/issues/124317) that
+makes macOS 26 and later kill C# games at launch, with or without this package.
+
 ## Build and run the sample in this repo
 
 `samples/Sample.Godot` is a complete Godot project (`project.godot`, `Main.tscn`, `Main.cs`). Build
@@ -156,11 +160,11 @@ to the Godot executable to enable that test; it skips otherwise).
   without enhanced barriers, sampling it from a vertex or compute shader does too.
 - Where each driver has run, under Godot 4.7.2:
 
-  | Driver | GPU | CI, software rasterizer | Exported release build (CI) |
+  | Driver | GPU | CI, software rasterizer | Exported release build |
   |---|---|---|---|
-  | Vulkan | Windows, NVIDIA | Windows and Linux (lavapipe) | Windows, Linux |
-  | D3D12 | Windows, NVIDIA | Windows (WARP) | Windows |
-  | OpenGL | Windows, NVIDIA | Linux X11 (llvmpipe) | Linux X11 |
-  | Metal | macOS, Apple silicon | | macOS, Apple silicon |
+  | Vulkan | Windows, NVIDIA | Windows and Linux (lavapipe) | CI: Windows, Linux |
+  | D3D12 | Windows, NVIDIA | Windows (WARP) | CI: Windows |
+  | OpenGL | Windows, NVIDIA | Linux X11 (llvmpipe) | CI: Linux X11 |
+  | Metal | macOS, Apple silicon | | macOS 27.3, Apple silicon |
 
   Not run: Linux on a real GPU, Intel Macs, and D3D12 on older runtimes without enhanced barriers.

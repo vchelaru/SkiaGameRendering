@@ -84,7 +84,8 @@ public sealed class ExportedGodotGame : IDisposable
             """);
 
         // Godot exports a macOS app with the extension it is given; the others are a plain executable.
-        // codesign=3 (Xcode codesign, ad hoc without an identity) is the default for a new preset on a Mac.
+        // codesign=3 is Xcode codesign, the default on a Mac. Godot 4.7.2's built-in signer (1) writes entitlements
+        // that make macOS kill the game at launch: https://github.com/godotengine/godot/issues/124317
         var (platform, fileName, options) =
             OperatingSystem.IsWindows() ? ("Windows Desktop", "Game.exe", "binary_format/architecture=\"x86_64\"\ndebug/export_console_wrapper=2") :
             OperatingSystem.IsMacOS() ? ("macOS", "Game.app", "binary_format/architecture=\"universal\"\napplication/bundle_identifier=\"com.example.game\"\ncodesign/codesign=3") :
