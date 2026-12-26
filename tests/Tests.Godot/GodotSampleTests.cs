@@ -119,48 +119,54 @@ public class GodotSampleTests(ITestOutputHelper output)
                 Assert.DoesNotContain("SYNC-HAZARD", output);
             }
 
-            using var bitmap = SKBitmap.Decode(screenshot);
-            Assert.NotNull(bitmap);
-            int w = bitmap.Width, h = bitmap.Height;
-            Assert.True(w > 100 && h > 100, $"Unexpectedly small screenshot: {w}x{h}");
-
-            // Scene is a fixed 800x800 canvas in a 3x3 grid of cells, each shape inset by a tenth of a cell; the
-            // project's viewport is 800x800, so the screenshot is the canvas 1:1.
-            Assert.True(w == Scene.Width && h == Scene.Height, $"Expected an 800x800 screenshot, got {w}x{h}");
-            int circleX = Scene.CellCenterX(Scene.CircleCell), circleY = Scene.CellCenterY(Scene.CircleCell);
-            int radius = Scene.CellCenter - Scene.Cell / 10;
-            AssertPixel(bitmap, circleX, circleY, Red, "circle center");
-            AssertPixel(bitmap, circleX - radius + 6, circleY, Red, "just inside the circle's left edge");
-            // Where a vertically flipped copy would put the circle.
-            AssertPixel(bitmap, circleX, h - 1 - circleY, CornflowerBlue, "below the logo (clear color)");
-            AssertPixel(bitmap, 2, 2, CornflowerBlue, "top-left corner (clear color)");
-            AssertPixel(bitmap, w - 3, 2, CornflowerBlue, "top-right corner (clear color)");
-            AssertPixel(bitmap, 2, h - 3, CornflowerBlue, "bottom-left corner (clear color)");
-            AssertPixel(bitmap, w - 3, h - 3, CornflowerBlue, "bottom-right corner (clear color)");
-
-            // The drop is a blue gradient, close to the clear color, so check the red channel
-            // rather than an exact value: about 50 at the drop's middle against the clear's 100.
-            var drop = bitmap.GetPixel(Scene.CellCenterX(Scene.DropCell), Scene.CellCenterY(Scene.DropCell));
-            Assert.True(drop.Red < 80 && drop.Blue > 150, $"SVG drop center: expected the drop's blue gradient, got {drop}.");
-
-            var gradient = bitmap.GetPixel(Scene.CellCenterX(Scene.GradientCell), Scene.CellCenterY(Scene.GradientCell));
-            Assert.True(gradient.Red > 120 && gradient.Green < 80 && gradient.Blue > 100, $"Gradient center: expected pink-purple, got {gradient}.");
-
-            // The logo's opaque gray text, and its transparent margin showing the clear color.
-            var logo = bitmap.GetPixel(Scene.LogoOpaqueX, Scene.LogoOpaqueY);
-            Assert.True(logo.Red is > 70 and < 150 && logo.Green is > 70 and < 150 && logo.Blue is > 70 and < 150, $"Logo pixel: expected opaque gray, got {logo}.");
-            AssertPixel(bitmap, Scene.LogoTransparentX, Scene.LogoTransparentY, CornflowerBlue, "logo cell's transparent margin (clear color)");
-
-            // The gold circle under an antialiased clip, which leaves Skia's scissor test on, and a pixel the clip cuts away.
-            var clipped = bitmap.GetPixel(Scene.ClipCenter, Scene.ClipCenter);
-            Assert.True(clipped.Red > 200 && clipped.Green > 120 && clipped.Blue < 80, $"Clipped circle center: expected gold, got {clipped}.");
-            AssertPixel(bitmap, Scene.ClippedOutX, Scene.ClippedOutY, CornflowerBlue, "circle pixel outside the clip (clear color)");
+            AssertScene(screenshot);
         }
         finally
         {
             if (File.Exists(screenshot))
                 File.Delete(screenshot);
         }
+    }
+
+    /// <summary>Checks a <c>--screenshot</c> PNG against the shared scene's layout.</summary>
+    internal static void AssertScene(string screenshot)
+    {
+        using var bitmap = SKBitmap.Decode(screenshot);
+        Assert.NotNull(bitmap);
+        int w = bitmap.Width, h = bitmap.Height;
+        Assert.True(w > 100 && h > 100, $"Unexpectedly small screenshot: {w}x{h}");
+
+        // Scene is a fixed 800x800 canvas in a 3x3 grid of cells, each shape inset by a tenth of a cell; the
+        // project's viewport is 800x800, so the screenshot is the canvas 1:1.
+        Assert.True(w == Scene.Width && h == Scene.Height, $"Expected an 800x800 screenshot, got {w}x{h}");
+        int circleX = Scene.CellCenterX(Scene.CircleCell), circleY = Scene.CellCenterY(Scene.CircleCell);
+        int radius = Scene.CellCenter - Scene.Cell / 10;
+        AssertPixel(bitmap, circleX, circleY, Red, "circle center");
+        AssertPixel(bitmap, circleX - radius + 6, circleY, Red, "just inside the circle's left edge");
+        // Where a vertically flipped copy would put the circle.
+        AssertPixel(bitmap, circleX, h - 1 - circleY, CornflowerBlue, "below the logo (clear color)");
+        AssertPixel(bitmap, 2, 2, CornflowerBlue, "top-left corner (clear color)");
+        AssertPixel(bitmap, w - 3, 2, CornflowerBlue, "top-right corner (clear color)");
+        AssertPixel(bitmap, 2, h - 3, CornflowerBlue, "bottom-left corner (clear color)");
+        AssertPixel(bitmap, w - 3, h - 3, CornflowerBlue, "bottom-right corner (clear color)");
+
+        // The drop is a blue gradient, close to the clear color, so check the red channel
+        // rather than an exact value: about 50 at the drop's middle against the clear's 100.
+        var drop = bitmap.GetPixel(Scene.CellCenterX(Scene.DropCell), Scene.CellCenterY(Scene.DropCell));
+        Assert.True(drop.Red < 80 && drop.Blue > 150, $"SVG drop center: expected the drop's blue gradient, got {drop}.");
+
+        var gradient = bitmap.GetPixel(Scene.CellCenterX(Scene.GradientCell), Scene.CellCenterY(Scene.GradientCell));
+        Assert.True(gradient.Red > 120 && gradient.Green < 80 && gradient.Blue > 100, $"Gradient center: expected pink-purple, got {gradient}.");
+
+        // The logo's opaque gray text, and its transparent margin showing the clear color.
+        var logo = bitmap.GetPixel(Scene.LogoOpaqueX, Scene.LogoOpaqueY);
+        Assert.True(logo.Red is > 70 and < 150 && logo.Green is > 70 and < 150 && logo.Blue is > 70 and < 150, $"Logo pixel: expected opaque gray, got {logo}.");
+        AssertPixel(bitmap, Scene.LogoTransparentX, Scene.LogoTransparentY, CornflowerBlue, "logo cell's transparent margin (clear color)");
+
+        // The gold circle under an antialiased clip, which leaves Skia's scissor test on, and a pixel the clip cuts away.
+        var clipped = bitmap.GetPixel(Scene.ClipCenter, Scene.ClipCenter);
+        Assert.True(clipped.Red > 200 && clipped.Green > 120 && clipped.Blue < 80, $"Clipped circle center: expected gold, got {clipped}.");
+        AssertPixel(bitmap, Scene.ClippedOutX, Scene.ClippedOutY, CornflowerBlue, "circle pixel outside the clip (clear color)");
     }
 
     /// <summary>
@@ -191,14 +197,22 @@ public class GodotSampleTests(ITestOutputHelper output)
     static (int exitCode, string output) RunGodot(string godot, string sampleDir, string renderingDriver, bool gpuValidation,
         string[] engineArgs, params string[] userArgs)
     {
-        var startInfo = new ProcessStartInfo(godot)
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
+        var startInfo = new ProcessStartInfo(godot);
         startInfo.ArgumentList.Add("--path");
         startInfo.ArgumentList.Add(sampleDir);
+        AddRenderingDriver(startInfo, renderingDriver);
+        if (gpuValidation)
+            startInfo.ArgumentList.Add("--gpu-validation");
+        foreach (var arg in engineArgs)
+            startInfo.ArgumentList.Add(arg);
+        startInfo.ArgumentList.Add("--");
+        foreach (var arg in userArgs)
+            startInfo.ArgumentList.Add(arg);
+        return Run(startInfo);
+    }
+
+    internal static void AddRenderingDriver(ProcessStartInfo startInfo, string renderingDriver)
+    {
         if (renderingDriver.StartsWith("opengl3", StringComparison.Ordinal))
         {
             // The Compatibility renderer is a rendering METHOD; its drivers are opengl3/opengl3_angle/opengl3_es.
@@ -207,14 +221,13 @@ public class GodotSampleTests(ITestOutputHelper output)
         }
         startInfo.ArgumentList.Add("--rendering-driver");
         startInfo.ArgumentList.Add(renderingDriver);
-        if (gpuValidation)
-            startInfo.ArgumentList.Add("--gpu-validation");
-        foreach (var arg in engineArgs)
-            startInfo.ArgumentList.Add(arg);
-        startInfo.ArgumentList.Add("--");
-        foreach (var arg in userArgs)
-            startInfo.ArgumentList.Add(arg);
+    }
 
+    internal static (int exitCode, string output) Run(ProcessStartInfo startInfo)
+    {
+        startInfo.RedirectStandardOutput = true;
+        startInfo.RedirectStandardError = true;
+        startInfo.UseShellExecute = false;
         using var process = Process.Start(startInfo)!;
         var stdout = process.StandardOutput.ReadToEndAsync();
         var stderr = process.StandardError.ReadToEndAsync();
@@ -253,7 +266,7 @@ public class GodotSampleTests(ITestOutputHelper output)
         Assert.True(close, $"Pixel at ({x},{y}), {what}: expected {expected}, got {actual}.");
     }
 
-    static string FindSampleDirectory()
+    internal static string FindSampleDirectory()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null)
