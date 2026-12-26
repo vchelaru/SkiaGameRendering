@@ -14,7 +14,7 @@ for how it is structured.
 - Godot 4.7 or newer, the .NET build (this package references `GodotSharp` 4.7.2 as a floor; a
   newer editor's own `Godot.NET.Sdk` unifies it upward)
 - A C# Godot project targeting .NET 8 or newer
-- Windows, Linux or macOS.
+- Windows, Linux or macOS. Android and iOS are not supported, and Godot 4 cannot export C# games to the web.
 - One of: the **Forward+** or **Mobile** renderer on the **Vulkan** driver (Windows, Linux), the
   **D3D12** driver (Windows) or the **Metal** driver (macOS, Godot's default there); or the
   **Compatibility** renderer on the native `opengl3` driver (Windows; Linux X11). Vulkan on macOS
@@ -165,6 +165,6 @@ to the Godot executable to enable that test; it skips otherwise).
   | Vulkan | Windows, NVIDIA | Windows and Linux (lavapipe) | CI: Windows, Linux |
   | D3D12 | Windows, NVIDIA | Windows (WARP) | CI: Windows |
   | OpenGL | Windows, NVIDIA | Linux X11 (llvmpipe) | CI: Linux X11 |
-  | Metal | macOS, Apple silicon | | macOS 27.3, Apple silicon |
+  | Metal | macOS, Apple silicon | | CI: macOS, Apple silicon |
 
   Not run: Linux on a real GPU, Intel Macs, and D3D12 on older runtimes without enhanced barriers.
