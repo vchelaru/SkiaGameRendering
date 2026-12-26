@@ -89,7 +89,7 @@ Shared code to reuse when moving a 🟦 to ✅:
   resets KNI's state cache by reflection after each pass. None of that is reusable elsewhere.
 - Vulkan: Stride has direct draw (`SkiaStrideVulkanContext.BeginDirectDraw`). Unity Vulkan has direct draw too.
 - Metal: `MetalSkiaSurfaceFactory.CreateDirectSurface` in `Core.Metal` wraps the target's `MTLTexture` (an sRGB format through a Unorm view). The adapter supplies the texture and commits the engine's open command buffer first, which ends its render pass; Skia then loads the target and the engine's next pass keeps the contents. Used by Unity (`MetalUnityBackend.DrawDirect`).
-- Godot: render target only is final on every renderer. Compatibility has no hook that runs while its target is bound. Forward+ and Mobile (RenderingDevice, Vulkan, D3D12 and Metal) defer all commands into a graph submitted at frame end, and nothing lets a native Skia queue submit run in order inside it.
+- Godot: render target only is final on every renderer. Compatibility has no hook that runs while its target is bound. Forward+ and Mobile (RenderingDevice, Vulkan, D3D12 and Metal) defer all commands into a graph submitted at frame end, and nothing lets a native Skia queue submit run in order inside it. Details, and what Godot would have to add: Notes section 11.
 
 ## Multisampling
 

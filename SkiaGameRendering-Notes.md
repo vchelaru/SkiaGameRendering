@@ -502,9 +502,27 @@ Godot's cached GL state and Skia's apart; cross-context visibility is GL's share
 persistent surface, no priming or hand-back. Limits: Godot's `Image.Format` has no BGRA/10-bit
 formats, so RGBA8 only; and only the native `opengl3` driver on Windows (WGL) and Linux X11 (GLX) -
 `opengl3_angle`, `opengl3_es`, Wayland and macOS are EGL/NSOpenGL contexts with no platform code
-here yet, and web exports cannot P/Invoke GL at all. Verified on Windows; the GLX path compiles
-from the raylib adapter's code but has not been run under Godot.
+here yet, and web exports cannot P/Invoke GL at all. Verified on Windows, and the GLX path in CI on llvmpipe.
 
+
+### Why there is no SkiaDirectCanvas
+
+Checked in the 4.7.2 source. Unity's native plugin API runs our code at a point in the frame and can submit
+Unity's recorded work first, so Skia draws on top in order. Godot's public API has no equivalent.
+
+- **Vulkan, D3D12, Metal:** `RenderingDevice` records the frame into a graph and submits it at frame end.
+  `GetDriverResource` returns the device, the queue and textures, never a command buffer, and `submit()` is
+  refused on the main device. Skia's own queue submit would run before Godot's scene, which then draws over it.
+- **An internal hook exists.** `RenderingDevice::driver_callback_add` (`rendering_device.h`) runs native code
+  with the open command buffer at the right place in the graph; Godot uses it for MetalFX. It is not bound for
+  C#. Exposing it may not be enough, since Skia submits its own work instead of recording into Godot's buffer.
+- **Forcing a flush costs too much.** `texture_get_data` calls `_flush_and_stall_for_all_frames`, which submits
+  early but stalls the CPU and GPU every frame.
+- **Compatibility:** `FramePreDraw` and `FramePostDraw` are the only frame hooks, and neither runs while
+  Godot's target is bound (issue #212; not rechecked with the rest).
+
+A direct canvas needs a change in Godot: a public call that submits the recorded work without stalling, or
+that hook made public. Ask for it only if measurements show the extra texture draw matters.
 
 ## 12. SkiaDirectCanvas on D3D12 (Stride, MonoGame WindowsDX12)
 
