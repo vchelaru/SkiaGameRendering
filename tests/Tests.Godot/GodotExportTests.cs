@@ -29,6 +29,9 @@ public class GodotExportTests(ExportedGodotGame game) : IClassFixture<ExportedGo
         var screenshot = Path.Combine(game.Root, $"{renderingDriver}.png");
         var startInfo = new ProcessStartInfo(executable) { WorkingDirectory = Path.GetDirectoryName(executable)! };
         GodotSampleTests.AddRenderingDriver(startInfo, renderingDriver);
+        // The sample quits itself at frame five. If it fails to start Skia it never would, so cap the frames.
+        startInfo.ArgumentList.Add("--quit-after");
+        startInfo.ArgumentList.Add("100");
         startInfo.ArgumentList.Add("--");
         startInfo.ArgumentList.Add("--screenshot");
         startInfo.ArgumentList.Add(screenshot);
