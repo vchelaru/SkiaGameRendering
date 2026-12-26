@@ -3,7 +3,7 @@
 Godot 4 is the first engine this library supports whose graphics device is reachable entirely
 through public API: `RenderingDevice.GetDriverResource` hands out the raw Vulkan or D3D12 handles
 and `RenderingServer.TextureGetNativeHandle` a GL texture, so `SkiaGameRendering.Godot` uses no
-reflection at all. It is also the first engine here where one package covers three graphics APIs,
+reflection at all. It is also the first engine here where one package covers several graphics APIs,
 because Godot picks its renderer and driver at run time (project settings, a command-line switch,
 or an automatic fallback), so the backend is chosen when the renderer initializes. Like the raylib and Stride adapters it does not go through
 `SkiaBackend` - see [SkiaRenderTarget2D (Godot)](../documentation/SkiaRenderTarget2D.md#godot)
@@ -25,15 +25,6 @@ for how it is structured.
 
 ```powershell
 dotnet add package SkiaGameRendering.Godot
-```
-
-Not on nuget.org yet. Until it is published, clone this repo and reference the project from your
-game's `.csproj` instead; the package's dependencies (`SkiaSharp`, `GodotSharp`) restore normally:
-
-```xml
-<ItemGroup>
-  <ProjectReference Include="path\to\SkiaGameRendering\src\SkiaGameRendering.Godot\SkiaGameRendering.Godot.csproj" />
-</ItemGroup>
 ```
 
 ## Pick a supported driver
@@ -68,7 +59,7 @@ public partial class SkiaOverlay : Node2D
         // Optional - the render target auto-initializes on first use. Calling this explicitly
         // fails fast if the project is not on a supported rendering driver.
         SkiaRenderer.Initialize();
-        GD.Print($"Skia on {SkiaRenderer.Driver}"); // "vulkan", "d3d12" or "opengl3"
+        GD.Print($"Skia on {SkiaRenderer.Driver}"); // "vulkan", "d3d12", "metal" or "opengl3"
 
         var size = GetViewportRect().Size;
         _canvas = new SkiaRenderTarget2D((int)size.X, (int)size.Y);
@@ -107,6 +98,11 @@ be called from either thread.
 
 Full member list and other remarks are documented on
 [SkiaRenderTarget2D (Godot)](../documentation/SkiaRenderTarget2D.md#godot).
+
+## Export
+
+Exporting needs no setup for this package. Ship the `data_<project>_<platform>_<arch>` folder Godot writes
+next to the executable (inside the `.app` on macOS): it holds the Skia native library.
 
 ## Build and run the sample in this repo
 
@@ -158,11 +154,13 @@ to the Godot executable to enable that test; it skips otherwise).
   spatial fragment shader is fine; copying to or from it, clearing it, or using it as a storage
   image through `RenderingDevice` moves it out of the state this library keeps it in. On D3D12
   without enhanced barriers, sampling it from a vertex or compute shader does too.
-- Verified on Windows with an NVIDIA GPU under Godot 4.7.2, on all three drivers, including clean
-  runs under Godot's `--gpu-validation` (Khronos validation layer for Vulkan, the D3D12 debug layer
-  for D3D12, GL debug output for OpenGL). That machine runs Godot's D3D12 driver with enhanced
-  barriers; the legacy state-tracking path (older D3D12 runtimes) is implemented from Godot's source
-  but has not been exercised. Linux is expected to work identically on Vulkan (same public API,
-  same Skia Vulkan path Stride uses there) and on X11 OpenGL (the raylib adapter's GLX code), but
-  has not been run. On macOS, the Metal driver is verified on Apple silicon; Intel Macs have not
-  been run.
+- Where each driver has run, under Godot 4.7.2:
+
+  | Driver | GPU | CI, software rasterizer | Exported release build (CI) |
+  |---|---|---|---|
+  | Vulkan | Windows, NVIDIA | Windows and Linux (lavapipe) | Windows, Linux |
+  | D3D12 | Windows, NVIDIA | Windows (WARP) | Windows |
+  | OpenGL | Windows, NVIDIA | Linux X11 (llvmpipe) | Linux X11 |
+  | Metal | macOS, Apple silicon | | macOS, Apple silicon |
+
+  Not run: Linux on a real GPU, Intel Macs, and D3D12 on older runtimes without enhanced barriers.
