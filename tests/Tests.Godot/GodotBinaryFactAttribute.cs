@@ -15,7 +15,7 @@ namespace Tests.Godot;
 /// runner that cannot host it reports a skip, not a pass.
 /// </para>
 /// </summary>
-public sealed class GodotBinaryFactAttribute : FactAttribute
+public class GodotBinaryFactAttribute : FactAttribute
 {
     public const string EnvironmentVariable = "GODOT_BIN";
     public const string SkipDriversVariable = "SKIAGAMERENDERING_GODOT_SKIP_DRIVERS";

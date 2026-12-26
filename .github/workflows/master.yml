@@ -132,6 +132,17 @@ jobs:
           # The console build writes to the redirected stdout the test reads.
           $exe = Get-ChildItem godot -Recurse -Filter "*_console.exe" | Select-Object -First 1
           "GODOT_BIN=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+      # The official export template and the packed NuGets, for GodotExportTests.
+      - name: Restore the Godot export template
+        if: matrix.configuration == 'Debug'
+        uses: actions/cache@v4
+        with:
+          path: ~/AppData/Roaming/Godot/export_templates
+          key: godot-export-template-${{ runner.os }}-4.7.2-stable
+      - name: Pack SkiaGameRendering.Godot and install the Godot export template
+        if: matrix.configuration == 'Debug'
+        shell: bash
+        run: bash eng/setup-godot-export.sh 4.7.2-stable
       # Mesa's gallium WGL loader auto-selects a D3D12-backed driver when a D3D12 adapter is
       # enumerable (including WARP) and only falls back to llvmpipe otherwise - forcing the driver
       # here makes the software path deterministic instead of depending on what this runner exposes.
@@ -518,6 +529,15 @@ jobs:
           unzip -q godot.zip -d godot
           rm godot.zip
           echo "GODOT_BIN=$PWD/godot/Godot_mono.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+      # The official export template and the packed NuGets, for GodotExportTests.
+      - name: Restore the Godot export template
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Application Support/Godot/export_templates
+          key: godot-export-template-${{ runner.os }}-4.7.2-stable
+      - name: Pack SkiaGameRendering.Godot and install the Godot export template
+        shell: bash
+        run: bash eng/setup-godot-export.sh 4.7.2-stable
       # The runner has a logged-in GUI session, so Godot gets a real window without Xvfb's help.
       - run: dotnet test tests/Tests.Godot/Tests.Godot.csproj --logger "console;verbosity=detailed"
       - name: Upload golden-image diffs
@@ -943,6 +963,15 @@ jobs:
           bin=$(find "$PWD/godot" -name 'Godot_*.x86_64' -type f | head -n 1)
           chmod +x "$bin"
           echo "GODOT_BIN=$bin" >> "$GITHUB_ENV"
+      # The official export template and the packed NuGets, for GodotExportTests.
+      - name: Restore the Godot export template
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-export-template-${{ runner.os }}-4.7.2-stable
+      - name: Pack SkiaGameRendering.Godot and install the Godot export template
+        shell: bash
+        run: bash eng/setup-godot-export.sh 4.7.2-stable
       # A real X display (Godot's --headless means the dummy driver, no GPU at all). xvfb-run's
       # default screen is 8-bit, which GLX cannot give a GL context, hence the explicit 24-bit one.
       # The vulkan case runs under --gpu-validation with synchronization validation on and fails on

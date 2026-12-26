@@ -201,6 +201,10 @@ the binary named by `GODOT_BIN` against `samples/Sample.Godot` once per
 rendering driver and skips without it; `master.yml` runs it on Windows (vulkan, d3d12), Linux
 (vulkan under validation, opengl3) and macOS (metal).
 
+`GodotExportTests.cs` in the same project exports the sample as a release build against the packed NuGet and
+runs the result, which is the only check that native libraries reach an exported game.
+`eng/setup-godot-export.sh` packs the NuGets and installs the export template first.
+
 Godot's `--gpu-validation` on d3d12 turns on the plain D3D12 debug layer but prints none of its
 messages; `samples/Sample.Godot/D3D12DebugMessages.cs` reads the layer's `ID3D12InfoQueue` from
 Godot's device instead. GPU-based validation is not usable with Godot: its renderers fail
